@@ -155,10 +155,12 @@ function dfBindDateFilter(page,key,reload){
 function dfFilterRows(rows,dateField,key){
  const range=dfDateRange(key);
  if(range.preset==="all")return rows;
+ const start=key==="payroll"&&range.from?range.from.slice(0,7)+"-01":range.from;
+ const end=key==="payroll"&&range.to?range.to.slice(0,7)+"-31":range.to;
  return rows.filter(row=>{
   const raw=row?.[dateField];if(!raw)return false;
   const day=String(raw).slice(0,10);
-  return (!range.from||day>=range.from)&&(!range.to||day<=range.to);
+  return (!start||day>=start)&&(!end||day<=end);
  });
 }
 
