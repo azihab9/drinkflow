@@ -98,7 +98,7 @@ async function loadOverview(){
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Overview</h1><p>Ringkasan berdasarkan transaksi yang sudah selesai.</p></div><button class="secondary-button" id="refreshOverview">↻ Refresh</button></div><div class="panel">Memuat ringkasan...</div>';
  const todayDate=dfDayOffset(0),monthStart=todayDate.slice(0,7)+"-01",dateRange=dfDateRange("overview");
  const rangeStart=dateRange.from||"2000-01-01",rangeEnd=dateRange.to||"2100-01-01";
- const rangeStartTime=rangeStart+"T00:00:00+07:00",rangeEndTime=new Date(new Date(rangeEnd+"T00:00:00+07:00").getTime()+86400000).toISOString(),rangeEndDate=new Date(new Date(rangeEnd+"T00:00:00+07:00").getTime()+86400000).toISOString().slice(0,10);
+ const rangeStartTime=rangeStart+"T00:00:00+07:00",rangeEndTime=new Date(new Date(rangeEnd+"T00:00:00+07:00").getTime()+86400000).toISOString(),rangeEndDate=new Date(Date.UTC(Number(rangeEnd.slice(0,4)),Number(rangeEnd.slice(5,7))-1,Number(rangeEnd.slice(8,10))+1)).toISOString().slice(0,10);
  const nextMonth=new Date(Date.UTC(Number(todayDate.slice(0,4)),Number(todayDate.slice(5,7)),1)).toISOString().slice(0,10);
  const monthStartTime=monthStart+"T00:00:00+07:00",nextMonthTime=nextMonth+"T00:00:00+07:00";
  const [t,w,p,ch,pend,monthSales,monthExpenses,monthPayroll]=await Promise.all([
