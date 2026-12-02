@@ -223,7 +223,73 @@ create trigger trg_capture_paid_payroll_cash
 after update of paid_at on public.payroll_items
 for each row execute function public.capture_paid_payroll_cash();
 
+create or replace function public.record_cash_income(
+  p_account_id uuid,
+  p_transaction_date date,
+  p_amount numeric,
+  p_category text,
+  p_description text
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_id uuid;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'owner' and is_active = true
+  ) then
+    raise exception 'Hanya Owner aktif yang dapat mencatat pemasukan.';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Nominal pemasukan harus lebih dari nol.';
+  end if;
+  if not exists (select 1 from public.cash_accounts where id = p_account_id and is_active) then
+    raise exception 'Sumber dana tidak ditemukan atau tidak aktif.';
+  end if;
+  insert into public.cash_transactions
+    (account_id, transaction_date, transaction_type, amount, category, description, source_type, created_by)
+  values
+    (p_account_id, p_transaction_date, 'income', p_amount, coalesce(nullif(trim(p_category),''),'Pemasukan manual'), trim(p_description), 'manual_income', auth.uid())
+  returning id into v_id;
+  return v_id;
+end;
+$;
+
+create or replace function public.set_cash_account_opening_balance(
+  p_account_id uuid,
+  p_opening_balance numeric,
+  p_opening_balance_date date
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'owner' and is_active = true
+  ) then
+    raise exception 'Hanya Owner aktif yang dapat mengatur saldo awal.';
+  end if;
+  if p_opening_balance is null or p_opening_balance < 0 then
+    raise exception 'Saldo awal tidak boleh negatif.';
+  end if;
+  if exists (select 1 from public.cash_transactions where account_id = p_account_id) then
+    raise exception 'Saldo awal terkunci karena akun sudah memiliki transaksi. Gunakan transaksi koreksi.';
+  end if;
+  update public.cash_accounts
+  set opening_balance = p_opening_balance,
+      opening_balance_date = p_opening_balance_date,
+      updated_at = now()
+  where id = p_account_id and is_active;
+  if not found then raise exception 'Akun kas tidak ditemukan atau tidak aktif.'; end if;
+end;
+$;
+
 grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
-grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated;
+grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated;\ngrant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated;\ngrant execute on function public.set_cash_account_opening_balance(uuid,numeric,date) to authenticated;
 
 commit;
