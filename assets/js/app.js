@@ -93,8 +93,10 @@ function notify(message){const toast=document.querySelector("#toast");toast.text
 
 function dfDayOffset(offset){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return new Date(Date.UTC(+p.year,+p.month-1,+p.day+offset)).toISOString().slice(0,10);}
 function dfStart(offset){return dfDayOffset(offset)+"T00:00:00+07:00";}
+let overviewProgressTimer = null;
 async function loadOverview(){
  const page=document.querySelector("#pageContent");
+ if(overviewProgressTimer){clearInterval(overviewProgressTimer);overviewProgressTimer=null;}
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Overview</h1><p>Ringkasan berdasarkan transaksi yang sudah selesai.</p></div><button class="secondary-button" id="refreshOverview">↻ Refresh</button></div><div class="panel">Memuat ringkasan...</div>';
  const todayDate=dfDayOffset(0),monthStart=todayDate.slice(0,7)+"-01",dateRange=dfDateRange("overview");
  const rangeStart=dateRange.from||"2000-01-01",rangeEnd=dateRange.to||"2100-01-01";
@@ -146,7 +148,37 @@ async function loadOverview(){
   requestAnimationFrame(tick);
  };
  animateAchievement("daily",dailyAchievement,dailyProgress);
+
  animateAchievement("monthly",monthlyAchievement,monthlyProgress);
+ let progressRefreshBusy=false;
+ overviewProgressTimer=setInterval(async()=>{
+  if(!page.querySelector('[data-ring="daily"]')){clearInterval(overviewProgressTimer);overviewProgressTimer=null;return;}
+  if(document.hidden||progressRefreshBusy)return;
+  progressRefreshBusy=true;
+  try{
+   const [dailyLive,monthlyLive]=await Promise.all([
+    supabaseClient.from("orders").select("total_amount").eq("order_status","completed").gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
+    supabaseClient.from("orders").select("total_amount").eq("order_status","completed").gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime)
+   ]);
+   if(dailyLive.error||monthlyLive.error)throw dailyLive.error||monthlyLive.error;
+   const dailyValue=(dailyLive.data||[]).reduce((n,x)=>n+Number(x.total_amount||0),0);
+   const monthlyValue=(monthlyLive.data||[]).reduce((n,x)=>n+Number(x.total_amount||0),0);
+   const updateLiveRing=(kind,value,target)=>{
+    const pct=value/target*100,bounded=Math.max(0,Math.min(100,pct));
+    const ringEl=page.querySelector('[data-ring="'+kind+'"]'),percentEl=page.querySelector('[data-ring-percent="'+kind+'"]'),valueEl=page.querySelector('[data-ring-value="'+kind+'"]'),barEl=page.querySelector('[data-ring-bar="'+kind+'"]');
+    if(!ringEl||!percentEl||!valueEl||!barEl)return;
+    ringEl.style.setProperty("--progress",(bounded*3.6)+"deg");
+    percentEl.textContent=Math.round(Math.max(0,pct))+"%";
+    valueEl.textContent=money(value);
+    barEl.style.width=bounded+"%";
+    const status=ringEl.closest(".achievement-card")?.querySelector(".achievement-status");
+    if(status)status.textContent=achievementLabel(pct);
+   };
+   updateLiveRing("daily",dailyValue,dailyTarget);
+   updateLiveRing("monthly",monthlyValue,monthlyTarget);
+  }catch(error){console.warn("DrinkFlow live goal refresh:",error.message);}
+  finally{progressRefreshBusy=false;}
+ },30000);
  const financeRing=page.querySelector("[data-capital-ring]"),financePercent=page.querySelector("[data-capital-percent]");
  if(initialCapital>0){const financePct=remainingCapitalPct,financeArc=Math.max(0,Math.min(100,financePct)),financeStart=performance.now(),financeDuration=1150;
  const financeTick=now=>{const t=Math.min(1,(now-financeStart)/financeDuration),ease=1-Math.pow(1-t,3);financeRing.style.setProperty("--progress",(financeArc*3.6*ease)+"deg");financePercent.textContent=Math.round(financePct*ease)+"%";if(t<1)requestAnimationFrame(financeTick);};requestAnimationFrame(financeTick);}
