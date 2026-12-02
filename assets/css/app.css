@@ -1472,3 +1472,13 @@ body.product-editor-open{overflow:hidden}
 .monthly-finance-card>strong{font-variant-numeric:tabular-nums}
 @media(max-width:760px){.finance-goal-mini{gap:8px;padding:6px 9px 6px 6px}.finance-goal-ring{width:54px;height:54px}.finance-goal-ring>div{width:43px;height:43px}.finance-goal-ring strong{font-size:13px}.finance-goal-mini>span{max-width:120px}.finance-goal-mini>span b{font-size:9px}.finance-goal-mini>span>small{font-size:9px}}
 @media(max-width:480px){.monthly-finance-panel .panel-heading{flex-wrap:wrap}.finance-goal-mini{width:100%;justify-content:flex-start}.finance-goal-mini>span{max-width:none}}
+
+
+/* Initial capital remaining progress */
+.capital-goal-mini .finance-goal-ring{background:conic-gradient(#83a985 0deg,#83a985 var(--progress),#e8eee7 var(--progress),#e8eee7 360deg)}
+.capital-goal-mini .finance-goal-ring strong{color:#36523d}
+.capital-settings-panel{border-color:#e2ebe1;background:linear-gradient(135deg,#fff 0%,#f8fbf7 100%)}
+.capital-settings-panel .finance-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.capital-settings-panel .finance-form button{min-height:43px}
+.capital-settings-panel .finance-form .editor-message{grid-column:1/-1}
+@media(max-width:600px){.capital-settings-panel .finance-form{grid-template-columns:1fr}.capital-settings-panel .finance-form .editor-message{grid-column:auto}}
