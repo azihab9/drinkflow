@@ -2032,3 +2032,41 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
 @media(max-width:1050px){.pos-layout{grid-template-columns:1fr}.pos-cart-panel{position:static}}
 @media(max-width:760px){.pos-menu-panel{padding:16px;border-radius:15px}.pos-toolbar{gap:11px}.pos-products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pos-product{grid-template-columns:42px minmax(0,1fr);gap:7px;min-height:82px;padding:9px;border-radius:12px}.pos-product-thumb{width:42px;height:50px;flex-basis:42px;border-radius:10px}.pos-product-info{min-height:65px;gap:4px}.pos-product-name{font-size:11px}.pos-product-info small{font-size:9px}.pos-product-info strong{font-size:11px}.pos-welcome h1{font-size:30px}}
 @media(max-width:390px){.pos-products-grid{gap:7px}.pos-product{grid-template-columns:42px minmax(0,1fr);padding:8px;gap:7px}.pos-product-thumb{width:42px;height:50px;flex-basis:42px}.pos-product-name{font-size:10px}.pos-product-info strong{font-size:10px}}
+
+
+/* Daily sales history — owner and cashier */
+.sales-history-filter{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px;padding:15px 18px}
+.sales-history-filter label{font-size:12px;font-weight:800;color:#536a58}
+.sales-history-filter input{min-height:40px;padding:8px 12px;border:1px solid #dce8dc;border-radius:9px;background:#fbfdfb;color:#294332;font:13px "DM Sans",sans-serif}
+.sales-history-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:14px}
+.sales-history-metrics .metric-card{min-height:112px}
+.sales-history-payments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:23px}
+.sales-history-payments .panel{display:grid;gap:7px;padding:15px 17px}
+.sales-history-payments small{font-size:11px;color:#7c8b7e;font-weight:700}
+.sales-history-payments strong{font:800 17px Manrope,sans-serif;color:#345c3d}
+.sales-history-payments span{font-size:10px;color:#87948a}
+.history-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.history-list-heading h2{font:800 16px Manrope,sans-serif;color:#263b2c;margin:0}
+.history-list-heading span{font-size:11px;color:#819087}
+.sales-history-list{display:grid;gap:11px}
+.history-sale-card{background:#fff;border:1px solid #e5ece3;border-radius:13px;padding:15px 17px;box-shadow:0 4px 17px rgba(36,62,42,.035)}
+.history-sale-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.history-sale-head strong{display:block;font-size:13px;color:#2d4232}
+.history-sale-head small{display:block;margin-top:4px;font-size:10px;color:#87948a}
+.history-sale-items{display:grid;gap:6px;padding:11px 0;margin-top:10px;border-top:1px solid #edf2ec;border-bottom:1px solid #edf2ec}
+.history-item-line{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#66766a}
+.history-item-line b{color:#3b5140;white-space:nowrap}
+.history-sale-foot{display:flex;align-items:center;gap:13px;padding-top:11px;font-size:11px;color:#7b897e}
+.history-sale-foot strong{margin-left:auto;font:800 14px Manrope,sans-serif;color:#3e794a}
+.history-sale-foot .table-action{white-space:nowrap}
+@media(max-width:700px){
+ .sales-history-filter{align-items:flex-start;flex-direction:column}
+ .sales-history-filter input{width:100%}
+ .sales-history-metrics{grid-template-columns:1fr 1fr}
+ .sales-history-metrics .metric-card:first-child{grid-column:1/-1}
+ .sales-history-payments{grid-template-columns:1fr}
+ .history-list-heading{align-items:flex-start;flex-direction:column}
+ .history-sale-card{padding:13px}
+ .history-sale-foot{flex-wrap:wrap;gap:9px}
+ .history-sale-foot strong{margin-left:auto}
+}
