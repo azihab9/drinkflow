@@ -8,6 +8,7 @@ create table if not exists public.cash_accounts (
   name text not null,
   opening_balance numeric(14,2) not null default 0 check (opening_balance >= 0),
   opening_balance_date date not null default current_date,
+  opening_balance_set boolean not null default false,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -103,9 +104,9 @@ begin
   end if;
   select opening_balance into v_opening
   from public.cash_accounts
-  where id = p_cash_account_id and is_active
+  where id = p_cash_account_id and is_active and opening_balance_set
   for update;
-  if not found then raise exception 'Sumber dana tidak ditemukan atau tidak aktif.'; end if;
+  if not found then raise exception 'Atur saldo awal sumber dana terlebih dahulu di menu Finance.'; end if;
   select coalesce(sum(case when transaction_type in ('income','transfer_in') then amount else -amount end),0)
   into v_movement
   from public.cash_transactions
@@ -160,9 +161,9 @@ begin
   end if;
   select opening_balance into v_opening
   from public.cash_accounts
-  where id = p_from_account_id and is_active
+  where id = p_from_account_id and is_active and opening_balance_set
   for update;
-  if not found then raise exception 'Rekening sumber tidak aktif.'; end if;
+  if not found then raise exception 'Atur saldo awal rekening sumber terlebih dahulu di menu Finance.'; end if;
   if not exists (select 1 from public.cash_accounts where id = p_to_account_id and is_active) then
     raise exception 'Rekening tujuan tidak aktif.';
   end if;
@@ -196,7 +197,7 @@ declare
   v_amount numeric(14,2);
 begin
   if new.order_status = 'completed' and (tg_op = 'INSERT' or old.order_status is distinct from 'completed') then
-    select id into v_account_id from public.cash_accounts where code = 'business' and is_active limit 1;
+    select id into v_account_id from public.cash_accounts where code = 'business' and is_active and opening_balance_set limit 1;
     v_amount := coalesce(new.net_amount, new.total_amount, 0);
     if v_account_id is not null and v_amount > 0 then
       insert into public.cash_transactions
@@ -227,7 +228,7 @@ begin
   if new.paid_at is not null and old.paid_at is null then
     select coalesce(new.payment_account_id, id) into v_account_id
     from public.cash_accounts
-    where code = 'business' and is_active
+    where code = 'business' and is_active and opening_balance_set
     limit 1;
     if new.payment_account_id is not null then
       v_account_id := new.payment_account_id;
@@ -272,8 +273,8 @@ begin
   if p_amount is null or p_amount <= 0 then
     raise exception 'Nominal pemasukan harus lebih dari nol.';
   end if;
-  if not exists (select 1 from public.cash_accounts where id = p_account_id and is_active) then
-    raise exception 'Sumber dana tidak ditemukan atau tidak aktif.';
+  if not exists (select 1 from public.cash_accounts where id = p_account_id and is_active and opening_balance_set) then
+    raise exception 'Atur saldo awal sumber dana terlebih dahulu di menu Finance.';
   end if;
   insert into public.cash_transactions
     (account_id, transaction_date, transaction_type, amount, category, description, source_type, created_by)
@@ -303,12 +304,16 @@ begin
   if p_opening_balance is null or p_opening_balance < 0 then
     raise exception 'Saldo awal tidak boleh negatif.';
   end if;
-  if exists (select 1 from public.cash_transactions where account_id = p_account_id) then
-    raise exception 'Saldo awal terkunci karena akun sudah memiliki transaksi. Gunakan transaksi koreksi.';
+  if exists (
+    select 1 from public.cash_accounts
+    where id = p_account_id and opening_balance_set = true
+  ) and exists (select 1 from public.cash_transactions where account_id = p_account_id) then
+    raise exception 'Saldo awal sudah terkunci karena akun memiliki transaksi. Gunakan transaksi koreksi.';
   end if;
   update public.cash_accounts
   set opening_balance = p_opening_balance,
       opening_balance_date = p_opening_balance_date,
+      opening_balance_set = true,
       updated_at = now()
   where id = p_account_id and is_active;
   if not found then raise exception 'Akun kas tidak ditemukan atau tidak aktif.'; end if;
@@ -337,7 +342,7 @@ begin
     raise exception 'Hanya Owner aktif yang dapat melihat saldo kas.';
   end if;
   return query
-  select a.id, a.code, a.name, a.opening_balance, a.opening_balance_date,
+  select a.id, a.code, a.name, a.opening_balance, a.opening_balance_date, a.opening_balance_set,
     a.opening_balance + coalesce(sum(
       case when t.transaction_type in ('income','transfer_in') then t.amount else -t.amount end
     ),0) as current_balance,
