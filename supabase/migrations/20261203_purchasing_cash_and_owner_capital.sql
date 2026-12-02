@@ -33,6 +33,40 @@ using (exists (
 ));
 grant select on public.owner_capital_contributions to authenticated;
 
+-- Any business expense paid directly from the owner's personal account is also
+-- recorded as an owner contribution, without adding cash to the business account.
+create or replace function public.capture_personal_expense_as_capital()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_account_code text;
+begin
+  select code into v_account_code
+  from public.cash_accounts
+  where id = new.cash_account_id;
+
+  if v_account_code = 'personal' then
+    insert into public.owner_capital_contributions
+      (contribution_date, amount, contribution_type, description,
+       source_type, source_id, cash_account_id, created_by)
+    values
+      (new.expense_date, new.amount, 'expense_paid_personally',
+       'Modal pemilik: ' || coalesce(nullif(trim(new.description),''),'pengeluaran usaha'),
+       'expense', new.id, new.cash_account_id, auth.uid())
+    on conflict (source_type, source_id) do nothing;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists trg_capture_personal_expense_as_capital on public.expenses;
+create trigger trg_capture_personal_expense_as_capital
+after insert on public.expenses
+for each row execute function public.capture_personal_expense_as_capital();
+
 create or replace function public.create_purchase_with_cash(
   p_supplier_id uuid,
   p_items jsonb,
@@ -64,7 +98,7 @@ begin
     raise exception 'Pilih sumber dana pembelian.';
   end if;
 
-  if p_payment_method not in ('cash','qris','transfer') then
+  if p_payment_method is null or p_payment_method not in ('cash','qris','transfer') then
     raise exception 'Metode pembayaran tidak valid.';
   end if;
 
