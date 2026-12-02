@@ -89,6 +89,8 @@ as $$
 declare
   v_expense_id uuid;
   v_cash_tx_id uuid;
+  v_opening numeric(14,2);
+  v_movement numeric(14,2);
 begin
   if not exists (
     select 1 from public.profiles
@@ -99,8 +101,18 @@ begin
   if p_amount is null or p_amount <= 0 then
     raise exception 'Nominal pengeluaran harus lebih dari nol.';
   end if;
-  if not exists (select 1 from public.cash_accounts where id = p_cash_account_id and is_active) then
-    raise exception 'Sumber dana tidak ditemukan atau tidak aktif.';
+  select opening_balance into v_opening
+  from public.cash_accounts
+  where id = p_cash_account_id and is_active
+  for update;
+  if not found then raise exception 'Sumber dana tidak ditemukan atau tidak aktif.'; end if;
+  select coalesce(sum(case when transaction_type in ('income','transfer_in') then amount else -amount end),0)
+  into v_movement
+  from public.cash_transactions
+  where account_id = p_cash_account_id
+    and transaction_date >= (select opening_balance_date from public.cash_accounts where id = p_cash_account_id);
+  if p_amount > coalesce(v_opening,0) + coalesce(v_movement,0) then
+    raise exception 'Saldo sumber dana tidak mencukupi. Perbarui saldo awal atau pilih sumber dana lain.';
   end if;
 
   insert into public.expenses (expense_date, category_id, amount, payment_method, description, receipt_url, cash_account_id)
@@ -131,6 +143,8 @@ set search_path = public
 as $$
 declare
   v_group_id uuid := gen_random_uuid();
+  v_opening numeric(14,2);
+  v_movement numeric(14,2);
 begin
   if not exists (
     select 1 from public.profiles
@@ -144,9 +158,21 @@ begin
   if p_amount is null or p_amount <= 0 then
     raise exception 'Nominal transfer harus lebih dari nol.';
   end if;
-  if not exists (select 1 from public.cash_accounts where id = p_from_account_id and is_active)
-     or not exists (select 1 from public.cash_accounts where id = p_to_account_id and is_active) then
-    raise exception 'Rekening sumber atau tujuan tidak aktif.';
+  select opening_balance into v_opening
+  from public.cash_accounts
+  where id = p_from_account_id and is_active
+  for update;
+  if not found then raise exception 'Rekening sumber tidak aktif.'; end if;
+  if not exists (select 1 from public.cash_accounts where id = p_to_account_id and is_active) then
+    raise exception 'Rekening tujuan tidak aktif.';
+  end if;
+  select coalesce(sum(case when transaction_type in ('income','transfer_in') then amount else -amount end),0)
+  into v_movement
+  from public.cash_transactions
+  where account_id = p_from_account_id
+    and transaction_date >= (select opening_balance_date from public.cash_accounts where id = p_from_account_id);
+  if p_amount > coalesce(v_opening,0) + coalesce(v_movement,0) then
+    raise exception 'Saldo sumber dana tidak mencukupi untuk transfer.';
   end if;
 
   insert into public.cash_transactions
