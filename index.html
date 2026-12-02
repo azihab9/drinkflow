@@ -29,7 +29,7 @@
         <button class="nav-link" data-view="products" data-owner-only><span class="nav-icon">◇</span> Products</button>
         <button class="nav-link" data-view="productPerformance" data-owner-only><span class="nav-icon">▥</span> Product Performance</button>
         <button class="nav-link" data-view="inventory" data-owner-only><span class="nav-icon">▤</span> Inventory</button>
-        <button class="nav-link" data-view="purchasing"><span class="nav-icon">＋</span> Purchasing</button>
+        <button class="nav-link" data-view="purchasing" data-owner-only><span class="nav-icon">＋</span> Purchasing</button>
         <button class="nav-link" data-view="costRecipe" data-owner-only><span class="nav-icon">◉</span> Cost &amp; Recipe</button>
         <div class="nav-divider"></div>
         <button class="nav-link" data-view="expenses" data-owner-only><span class="nav-icon">−</span> Expenses</button>
@@ -48,7 +48,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
         <div class="breadcrumb"><span>Workspace</span><i>/</i><b id="breadcrumbTitle">Overview</b></div>
-        <nav class="df-top-tabs" aria-label="Quick navigation"><button data-view="overview" class="active">Overview</button><button data-view="pos">POS</button><button data-view="orders">Orders</button><button data-view="inventory">Inventory</button><button data-view="products">Catalog</button><button data-view="reports">Reports</button></nav><div class="top-actions"><button type="button" class="order-notification-button" id="enableOrderNotifications" title="Aktifkan notifikasi pesanan" aria-label="Aktifkan notifikasi pesanan">♧<span id="orderNotificationBadge" hidden>0</span></button><span class="date-chip" id="todayLabel"></span><span class="top-avatar" id="topAvatar">M</span><button class="logout-button" id="logoutButton">Keluar</button></div>
+        <nav class="df-top-tabs" aria-label="Quick navigation"><button data-view="overview" class="active">Overview</button><button data-view="pos">POS</button><button data-view="orders">Orders</button><button data-view="inventory" data-owner-only>Inventory</button><button data-view="products" data-owner-only>Catalog</button><button data-view="reports" data-owner-only>Reports</button></nav><div class="top-actions"><button type="button" class="order-notification-button" id="enableOrderNotifications" title="Aktifkan notifikasi pesanan" aria-label="Aktifkan notifikasi pesanan">♧<span id="orderNotificationBadge" hidden>0</span></button><span class="date-chip" id="todayLabel"></span><span class="top-avatar" id="topAvatar">M</span><button class="logout-button" id="logoutButton">Keluar</button></div>
       </header>
 
       <section class="page-content" id="pageContent">
