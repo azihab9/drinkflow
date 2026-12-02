@@ -260,7 +260,7 @@ create or replace function public.record_cash_income(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_id uuid;
 begin
@@ -283,7 +283,7 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$;
+$$;
 
 create or replace function public.set_cash_account_opening_balance(
   p_account_id uuid,
@@ -293,7 +293,7 @@ create or replace function public.set_cash_account_opening_balance(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not exists (
     select 1 from public.profiles
@@ -318,7 +318,7 @@ begin
   where id = p_account_id and is_active;
   if not found then raise exception 'Akun kas tidak ditemukan atau tidak aktif.'; end if;
 end;
-$;
+$$;
 
 create or replace function public.get_cash_account_balances()
 returns table (
@@ -334,7 +334,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not exists (
     select 1 from public.profiles
@@ -355,9 +355,12 @@ begin
   group by a.id, a.code, a.name, a.opening_balance, a.opening_balance_date, a.opening_balance_set
   order by a.code;
 end;
-$;
+$$;
 
 grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
-grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated;\ngrant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated;\ngrant execute on function public.set_cash_account_opening_balance(uuid,numeric,date) to authenticated;\ngrant execute on function public.get_cash_account_balances() to authenticated;
+grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated; 
+grant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated; 
+grant execute on function public.set_cash_account_opening_balance(uuid,numeric,date) to authenticated; 
+grant execute on function public.get_cash_account_balances() to authenticated;
 
 commit;
