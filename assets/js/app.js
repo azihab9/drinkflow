@@ -674,7 +674,7 @@ async function loadExpenses(){
  const [cats,rows,accountResult]=await Promise.all([
   supabaseClient.from("expense_categories").select("id,name").eq("is_active",true).order("name"),
   supabaseClient.from("expenses").select("*").order("expense_date",{ascending:false}).limit(100),
-  supabaseClient.from("cash_accounts").select("id,code,name,is_active").eq("is_active",true).order("code")
+  supabaseClient.from("cash_accounts").select("id,code,name,is_active,opening_balance_set").eq("is_active",true).order("code")
  ]);
  if(cats.error||rows.error){const err=cats.error||rows.error;page.innerHTML='<div class="panel"><h2>Gagal memuat Expenses</h2><p>'+escapeHtml(err.message)+'</p><button class="secondary-button" id="retryExpenses">Coba lagi</button></div>';page.querySelector("#retryExpenses").onclick=loadExpenses;return;}
  let categories=cats.data||[];
