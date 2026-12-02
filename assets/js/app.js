@@ -21,7 +21,7 @@ function showApp(profile,user){
  document.querySelector(".user-mini b").textContent=display;
  document.querySelector(".user-mini small").textContent=profile?.role==="owner"?"Owner account":"Cashier account";
  document.querySelector("#topAvatar").textContent=display.slice(0,1).toUpperCase();
- document.querySelectorAll("[data-owner-only]").forEach(node=>{node.style.display=currentRole==="owner"?"":"none";});
+ document.querySelectorAll("[data-owner-only]").forEach(node=>{node.hidden=currentRole!=="owner";});
  let savedView="overview";
  try{
   const candidate=sessionStorage.getItem("drinkflow:lastView");
