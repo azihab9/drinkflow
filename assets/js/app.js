@@ -442,7 +442,7 @@ function renderPOS(){
  }
  document.querySelector("#posChannel").addEventListener("change",e=>{posState.channel=posState.channels.find(c=>c.id===e.target.value);posState.cart=[];renderPOS();});
  document.querySelectorAll("[data-add-cart]").forEach(btn=>btn.addEventListener("click",()=>addToCart(btn.dataset.addCart)));
- document.querySelector("#clearCart").addEventListener("click",()=>{posState.cart=[];renderPOS();});
+ document.querySelector("#clearCart").addEventListener("click",()=>{posState.cart=[];renderCart();toggleCartSheet(false);const notes=document.querySelector("#saleNotes");if(notes)notes.value="";const payment=document.querySelector("#paymentMethod");if(payment)payment.value="cash";notify("Pesanan dikosongkan. Silakan pilih menu lagi.");});
  document.querySelector("#checkoutButton").addEventListener("click",submitSale);
  document.querySelector("#openCartSheet").addEventListener("click",()=>toggleCartSheet(true));
  document.querySelector("#closeCartSheet").addEventListener("click",()=>toggleCartSheet(false));
@@ -478,6 +478,7 @@ function cleanupPOSOverlays(){
   const node=document.getElementById(id);
   if(node&&node.parentElement===document.body)node.remove();
  });
+ document.body.classList.remove("pos-sheet-open");
 }
 function toggleCartSheet(open){
  const panel=document.querySelector("#posCartPanel"),backdrop=document.querySelector("#posCartBackdrop");
