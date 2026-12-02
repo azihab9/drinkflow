@@ -1397,3 +1397,22 @@ body.product-editor-open{overflow:hidden}
 /* Toggle expense category fields without layout gaps */
 #generalCategoryWrap[hidden],#ingredientCategoryWrap[hidden]{display:none!important}
 .expense-helper{grid-column:1/-1;margin:0;color:#7d8b80;font-size:11px;line-height:1.55}
+
+
+/* Cash source tracking */
+.cash-balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.cash-balance-grid .monthly-finance-card{padding:22px;min-height:125px}
+.cash-balance-grid .personal-fund{background:#edf3fc;border-color:#dfe8f7}
+.cash-balance-grid .business-fund{background:#edf7ed;border-color:#dfeddf}
+.cash-opening-form{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(150px,1fr) minmax(150px,1fr) auto;gap:12px;align-items:end;padding:13px 0;border-top:1px solid #edf0eb}
+.cash-opening-form>div{display:flex;flex-direction:column;gap:4px}
+.cash-opening-form small{font-size:10px;color:#879188;line-height:1.5}
+.cash-opening-form label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:700;color:#617064}
+.cash-opening-form input{min-width:0;width:100%;padding:10px;border:1px solid #e3e9e1;border-radius:9px;background:#fff;color:#304036}
+.cash-opening-form .secondary-button{margin:0;white-space:nowrap}
+.cash-setup-warning{padding:16px;border:1px solid #f0dfb6;border-radius:12px;background:#fff8e8;color:#765c2d;font-size:12px;line-height:1.6}
+.cash-setup-warning h2{margin:0 0 6px;font-size:15px}
+.cash-setup-warning p{margin:5px 0}
+#expenseCashAccount{min-width:0}
+@media(max-width:900px){.cash-opening-form{grid-template-columns:repeat(2,minmax(0,1fr))}.cash-opening-form>div{grid-column:1/-1}}
+@media(max-width:600px){.cash-balance-grid{grid-template-columns:1fr;gap:10px}.cash-opening-form{grid-template-columns:1fr}.cash-opening-form>div{grid-column:auto}.cash-opening-form .secondary-button{width:100%}}
