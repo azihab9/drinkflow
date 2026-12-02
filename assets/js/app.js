@@ -25,7 +25,7 @@ function showApp(profile,user){
   const candidate=sessionStorage.getItem("drinkflow:lastView");
   if(candidate&&Object.prototype.hasOwnProperty.call(labels,candidate))savedView=candidate;
  }catch(error){}
- if(currentRole!=="owner"&&["products","inventory","costRecipe","expenses","finance","payroll","reports","settings"].includes(savedView))savedView="pos";
+ if(currentRole!=="owner"&&["products","productPerformance","inventory","costRecipe","expenses","finance","payroll","reports","settings"].includes(savedView))savedView="pos";
  navigate(savedView);
 }
 async function checkSession(){
@@ -88,7 +88,7 @@ document.querySelector("#cashierLoginForm").addEventListener("submit",async even
 });
 document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
 
-const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",products:"Products",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",settings:"Settings"};
+const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",settings:"Settings"};
 function notify(message){const toast=document.querySelector("#toast");toast.textContent=message;toast.classList.add("show");window.clearTimeout(notify.timer);notify.timer=window.setTimeout(()=>toast.classList.remove("show"),2800);}
 
 function dfDayOffset(offset){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return new Date(Date.UTC(+p.year,+p.month-1,+p.day+offset)).toISOString().slice(0,10);}
@@ -228,6 +228,86 @@ function dfFilterRows(rows,dateField,key){
   const day=String(raw).slice(0,10);
   return (!start||day>=start)&&(!end||day<=end);
  });
+}
+
+async function loadProductPerformance(){
+ const page=document.querySelector("#pageContent");
+ if(currentRole!=="owner"){page.innerHTML='<div class="panel"><h2>Akses Owner diperlukan</h2><p>Analisis performa produk hanya tersedia untuk Owner.</p></div>';return;}
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · PRODUCT ANALYTICS</div><h1>Product Performance</h1><p>Analisis produk terlaris dan kontribusi keuntungan berdasarkan transaksi selesai.</p></div><button class="secondary-button" id="refreshProductPerformance">↻ Refresh</button></div>'+dfDateFilterMarkup("productPerformance")+'<div class="panel">Menghitung performa produk...</div>';
+ const range=dfDateRange("productPerformance");
+ const startTime=range.from?range.from+"T00:00:00+07:00":null;
+ const endTime=range.to?new Date(new Date(range.to+"T00:00:00+07:00").getTime()+86400000).toISOString():null;
+ let orderQuery=supabaseClient.from("orders").select("id,total_amount,platform_fee,ordered_at").eq("order_status","completed").order("ordered_at",{ascending:false});
+ if(startTime)orderQuery=orderQuery.gte("ordered_at",startTime);
+ if(endTime)orderQuery=orderQuery.lt("ordered_at",endTime);
+ const [orderResult,productResult]=await Promise.all([
+  orderQuery,
+  supabaseClient.from("products").select("id,sku,name,is_active").order("name")
+ ]);
+ const error=orderResult.error||productResult.error;
+ if(error){page.innerHTML='<div class="panel"><h2>Gagal memuat Product Performance</h2><p>'+escapeHtml(error.message)+'</p><button class="secondary-button" id="retryProductPerformance">Coba lagi</button></div>';page.querySelector("#retryProductPerformance").onclick=loadProductPerformance;return;}
+ const orders=orderResult.data||[],products=productResult.data||[];
+ const ids=orders.map(x=>x.id);
+ let items=[];
+ if(ids.length){
+  const itemResult=await supabaseClient.from("order_items").select("order_id,product_name,quantity,subtotal").in("order_id",ids);
+  if(itemResult.error){page.innerHTML='<div class="panel"><h2>Gagal memuat detail produk</h2><p>'+escapeHtml(itemResult.error.message)+'</p><button class="secondary-button" id="retryProductPerformance">Coba lagi</button></div>';page.querySelector("#retryProductPerformance").onclick=loadProductPerformance;return;}
+  items=itemResult.data||[];
+ }
+ const productByName=new Map(products.map(p=>[String(p.name||"").trim().toLocaleLowerCase("id-ID"),p]));
+ const orderItems=new Map();
+ items.forEach(item=>{if(!orderItems.has(item.order_id))orderItems.set(item.order_id,[]);orderItems.get(item.order_id).push(item);});
+ const stats=new Map();
+ orders.forEach(order=>{
+  const lines=orderItems.get(order.id)||[];
+  const itemRevenue=lines.reduce((n,x)=>n+Number(x.subtotal||0),0);
+  lines.forEach(line=>{
+   const name=String(line.product_name||"Produk tidak dikenal").trim(),key=name.toLocaleLowerCase("id-ID");
+   if(!stats.has(key)){const product=productByName.get(key)||null;stats.set(key,{key,name,product,quantity:0,revenue:0,allocatedFee:0,hpp:null,hppReady:false,hppError:null});}
+   const row=stats.get(key),qty=Number(line.quantity||0),revenue=Number(line.subtotal||0);
+   row.quantity+=qty;row.revenue+=revenue;
+   row.allocatedFee+=itemRevenue>0?Number(order.platform_fee||0)*(revenue/itemRevenue):0;
+  });
+ });
+ const sold=[...stats.values()];
+ const hppResults=await Promise.all(sold.filter(x=>x.product).map(async row=>{
+  const result=await supabaseClient.rpc("calculate_product_hpp",{p_product_sku:row.product.sku});
+  if(result.error)return {key:row.key,error:result.error.message};
+  const data=Array.isArray(result.data)?result.data[0]:result.data;
+  if(!data||data.hpp===null||Number(data.ingredients_with_missing_cost||0)>0)return {key:row.key,error:"HPP belum lengkap"};
+  return {key:row.key,hpp:Number(data.hpp),ready:true};
+ }));
+ const hppMap=new Map(hppResults.map(x=>[x.key,x]));
+ sold.forEach(row=>{
+  const h=hppMap.get(row.key);
+  if(h?.ready){row.hpp=h.hpp;row.hppReady=true;}
+  else row.hppError=h?.error||(row.product?"HPP belum lengkap":"Nama produk tidak cocok dengan katalog");
+  row.estimatedProfit=row.hppReady?row.revenue-row.allocatedFee-row.hpp*row.quantity:null;
+  row.margin=row.hppReady&&row.revenue>0?row.estimatedProfit/row.revenue*100:null;
+ });
+ const sum=(arr,key)=>arr.reduce((n,x)=>n+Number(x[key]||0),0);
+ const totalQty=sum(sold,"quantity"),totalRevenue=sum(sold,"revenue"),totalFees=sum(sold,"allocatedFee");
+ const readyRows=sold.filter(x=>x.hppReady),profitTotal=sum(readyRows,"estimatedProfit");
+ const topSeller=[...sold].sort((a,b)=>b.quantity-a.quantity)[0],topProfit=[...readyRows].sort((a,b)=>b.estimatedProfit-a.estimatedProfit)[0];
+ const rangeLabel=range.preset==="all"?"Semua tanggal":(range.from+" s.d. "+range.to);
+ const maxQty=Math.max(1,...sold.map(x=>x.quantity));
+ const chart=[...sold].sort((a,b)=>b.quantity-a.quantity).slice(0,5);
+ const chartRows=chart.map((x,i)=>'<div class="pp-chart-row"><div class="pp-chart-label"><span>'+(i+1)+'. '+escapeHtml(x.name)+'</span><b>'+x.quantity+' cup</b></div><div class="pp-chart-track"><span style="width:'+Math.max(2,x.quantity/maxQty*100)+'%"></span></div></div>').join("");
+ const ranked=[...sold].sort((a,b)=>b.quantity-a.quantity);
+ const tableRows=ranked.map((x,i)=>{
+  const profit=x.hppReady?'<strong class="'+(x.estimatedProfit<0?'negative':'positive')+'">'+money(x.estimatedProfit)+'</strong>':'<span class="pp-unavailable">HPP belum siap</span>';
+  const margin=x.margin===null?'—':x.margin.toFixed(1).replace(".",",")+"%";
+  return '<tr><td><span class="pp-rank">'+(i+1)+'</span></td><td><strong>'+escapeHtml(x.name)+'</strong><small class="table-sub">'+(x.product?escapeHtml(x.product.sku):'Produk tidak ditemukan di katalog')+'</small></td><td><strong>'+x.quantity+'</strong></td><td>'+money(x.revenue)+'</td><td>'+(x.hppReady?money(x.hpp):'<span class="pp-unavailable">Belum ada</span>')+'</td><td>'+profit+'</td><td>'+margin+'</td></tr>';
+ }).join("");
+ const missing=sold.filter(x=>!x.hppReady).length;
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · PRODUCT ANALYTICS</div><h1>Product Performance</h1><p>Kenali menu paling laris dan menu dengan kontribusi laba terbaik.</p></div><button class="secondary-button" id="refreshProductPerformance">↻ Refresh</button></div>'+dfDateFilterMarkup("productPerformance")+
+ '<div class="pp-summary-grid"><article class="pp-summary-card pp-green"><span>Total cup terjual</span><strong>'+totalQty.toLocaleString("id-ID")+'</strong><small>Produk dari transaksi completed</small></article><article class="pp-summary-card pp-yellow"><span>Total omzet produk</span><strong>'+money(totalRevenue)+'</strong><small>'+orders.length+' transaksi selesai</small></article><article class="pp-summary-card pp-blue"><span>Estimasi laba produk</span><strong>'+(readyRows.length?money(profitTotal):'Belum tersedia')+'</strong><small>Hanya produk dengan HPP lengkap · setelah komisi</small></article><article class="pp-summary-card pp-pink"><span>Produk terjual</span><strong>'+sold.length+'</strong><small>'+missing+' produk perlu dilengkapi HPP/katalog</small></article></div>'+
+ '<div class="pp-highlight-grid"><section class="panel pp-highlight"><div class="eyebrow">TOP SELLER</div><h2>'+(topSeller?escapeHtml(topSeller.name):'Belum ada penjualan')+'</h2><strong>'+(topSeller?topSeller.quantity.toLocaleString("id-ID")+' cup':'—')+'</strong><small>Jumlah unit terjual terbanyak · '+escapeHtml(rangeLabel)+'</small></section><section class="panel pp-highlight pp-profit-highlight"><div class="eyebrow">TOP PROFIT</div><h2>'+(topProfit?escapeHtml(topProfit.name):'Belum dapat dihitung')+'</h2><strong>'+(topProfit?money(topProfit.estimatedProfit):'—')+'</strong><small>'+(topProfit?'Estimasi kontribusi setelah HPP dan alokasi komisi':'Lengkapi resep dan biaya bahan baku di Cost & Recipe')+'</small></section></div>'+
+ '<div class="pp-analysis-grid"><section class="panel"><div class="panel-heading"><div><h2>Produk paling laris</h2><p>Diurutkan berdasarkan jumlah cup terjual</p></div></div><div class="pp-chart">'+(chartRows||'<p class="muted">Belum ada data penjualan pada periode ini.</p>')+'</div></section><section class="panel"><div class="panel-heading"><div><h2>Ringkasan keuntungan</h2><p>HPP dan komisi platform diperhitungkan</p></div></div><div class="pp-profit-lines"><div><span>Omzet produk</span><b>'+money(totalRevenue)+'</b></div><div><span>Estimasi komisi platform</span><b>−'+money(totalFees)+'</b></div><div><span>HPP produk yang siap dihitung</span><b>−'+money(sum(readyRows.map(x=>({cost:x.hpp*x.quantity})),"cost"))+'</b></div><div class="pp-profit-total"><span>Estimasi laba produk siap HPP</span><b>'+money(profitTotal)+'</b></div></div><p class="pp-note">Belum termasuk biaya operasional, gaji, dan produk yang HPP-nya belum lengkap.</p></section></div>'+
+ '<section class="panel pp-table-panel"><div class="panel-heading"><div><h2>Ranking semua produk</h2><p>Urutan berdasarkan volume penjualan · '+escapeHtml(rangeLabel)+'</p></div><span class="pp-count">'+sold.length+' produk</span></div><div class="table-wrap"><table class="data-table pp-table"><thead><tr><th>#</th><th>Produk</th><th>Terjual</th><th>Omzet</th><th>HPP/cup</th><th>Estimasi laba</th><th>Margin</th></tr></thead><tbody>'+(tableRows||'<tr><td colspan="7">Belum ada penjualan untuk periode ini.</td></tr>')+'</tbody></table></div></section>'+
+ '<p class="pp-disclaimer">Catatan: alokasi komisi dibagi proporsional berdasarkan subtotal item dalam setiap pesanan. Laba hanya dihitung untuk produk yang cocok dengan katalog dan memiliki HPP lengkap. Ini estimasi kontribusi produk, bukan laba bersih usaha.</p>';
+ page.querySelector("#refreshProductPerformance").onclick=loadProductPerformance;
+ dfBindDateFilter(page,"productPerformance",loadProductPerformance);
 }
 
 async function loadReports(){
@@ -992,9 +1072,9 @@ async function openPayrollDetail(periodId){
 }
 
 function navigate(view){
- const ownerOnlyViews=["products","inventory","costRecipe","expenses","finance","payroll","reports","settings"];
+ const ownerOnlyViews=["products","productPerformance","inventory","costRecipe","expenses","finance","payroll","reports","settings"];
  if(currentRole!=="owner"&&ownerOnlyViews.includes(view)){notify("Menu ini hanya tersedia untuk Owner.");return;}
- if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
+ if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
 document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
 if(initSupabase()){
