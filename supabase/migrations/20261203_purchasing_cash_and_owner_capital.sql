@@ -40,7 +40,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_account_code text;
 begin
@@ -60,7 +60,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_capture_personal_expense_as_capital on public.expenses;
 create trigger trg_capture_personal_expense_as_capital
