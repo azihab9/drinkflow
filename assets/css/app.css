@@ -1950,3 +1950,25 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
  #appShell .achievement-status{position:relative!important;z-index:2!important}
  #appShell .achievement-ring-wrap{position:relative!important;z-index:2!important}
 }
+
+
+/* Product Performance analytics */
+.pp-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 15px}
+.pp-summary-card{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:125px;padding:17px;border:1px solid #e7eee5;border-radius:17px;box-shadow:0 5px 18px rgba(43,72,44,.035)}
+.pp-summary-card>span{font-size:12px;color:#718075;font-weight:700}
+.pp-summary-card>strong{font-size:25px;line-height:1.15;letter-spacing:-.7px;color:#294333;overflow-wrap:anywhere}
+.pp-summary-card>small{font-size:10px;color:#879389;line-height:1.4}
+.pp-green{background:linear-gradient(135deg,#edf7eb,#f7fbf5)}.pp-yellow{background:linear-gradient(135deg,#fff7e4,#fffaf0)}.pp-blue{background:linear-gradient(135deg,#eef4ff,#f8faff)}.pp-pink{background:linear-gradient(135deg,#fff0ef,#fff8f7)}
+.pp-highlight-grid,.pp-analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.pp-highlight{padding:19px!important}.pp-highlight h2{margin:7px 0;color:#294b34;font-size:20px}.pp-highlight>strong{display:block;color:#2e4c37;font-size:27px;letter-spacing:-.6px}.pp-highlight>small{display:block;margin-top:6px;color:#879389;font-size:11px;line-height:1.5}
+.pp-profit-highlight{background:linear-gradient(120deg,#fff 0%,#f2f6ff 100%)!important}
+.pp-chart{display:flex;flex-direction:column;gap:15px;padding:4px 0}.pp-chart-row{display:flex;flex-direction:column;gap:7px}
+.pp-chart-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#536456}.pp-chart-label span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp-chart-label b{flex:none;color:#385640}
+.pp-chart-track{height:9px;background:#edf2eb;border-radius:20px;overflow:hidden}.pp-chart-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#a8c99a,#648e60)}
+.pp-profit-lines{display:flex;flex-direction:column;gap:0}.pp-profit-lines>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1eb;font-size:12px;color:#758278}.pp-profit-lines>div b{color:#344c39;white-space:nowrap}
+.pp-profit-lines .pp-profit-total{border:0;padding-top:16px;font-size:13px;font-weight:800;color:#385640}.pp-profit-lines .pp-profit-total b{font-size:18px;color:#315b39}
+.pp-note,.pp-disclaimer{font-size:10px;line-height:1.55;color:#8b968d}.pp-note{margin:12px 0 0;padding:10px;border-radius:10px;background:#f7faf6}
+.pp-table-panel{margin-bottom:12px}.pp-count{padding:7px 10px;background:#edf5ea;border-radius:20px;color:#5f815b;font-size:10px;font-weight:800;white-space:nowrap}
+.pp-rank{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#edf5ea;color:#547b51;font-weight:800;font-size:11px}.pp-unavailable{font-size:10px;color:#a07c49}
+.pp-disclaimer{margin:0 2px 20px}.pp-table td{vertical-align:middle}.pp-table td strong{color:#344b39}
+@media(max-width:760px){.pp-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pp-summary-card{min-height:102px;padding:12px;border-radius:13px;gap:6px}.pp-summary-card>span{font-size:10px}.pp-summary-card>strong{font-size:clamp(17px,5vw,21px)}.pp-summary-card>small{font-size:9px}.pp-highlight-grid,.pp-analysis-grid{grid-template-columns:1fr;gap:9px;margin-bottom:10px}.pp-highlight{padding:14px!important}.pp-highlight h2{font-size:17px}.pp-highlight>strong{font-size:23px}.pp-chart-label{font-size:11px}.pp-profit-lines>div{font-size:11px}.pp-table{min-width:720px}.pp-disclaimer{font-size:9px}}
