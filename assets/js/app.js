@@ -2,6 +2,7 @@ const SUPABASE_URL="https://rjmcjdvxfdpoiaojtsbm.supabase.co";
 const SUPABASE_KEY="sb_publishable_s3tW5464tBsxroLNt755VA__ylslnOD";
 const authGate=document.querySelector("#authGate"),appShell=document.querySelector("#appShell"),authMessage=document.querySelector("#authMessage");
 let supabaseClient=null,currentRole='cashier';
+let orderRealtimeChannel=null,knownPendingOrderIds=new Set(),orderNotificationAudio=null;
 function authStatus(message,isError=true){if(authMessage){authMessage.textContent=message;authMessage.style.color=isError?"#a14e42":"#64836b";}}
 function initSupabase(){
  if(!window.supabase?.createClient){authStatus("Komponen login gagal dimuat. Muat ulang halaman dengan Ctrl + Shift + R.");return false;}
@@ -14,6 +15,7 @@ if(dateLabel)dateLabel.textContent=new Intl.DateTimeFormat("id-ID",{weekday:"sho
 document.querySelector("#year").textContent=new Date().getFullYear();
 function showApp(profile,user){
  currentRole=profile?.role||'cashier';
+ startOrderNotifications();
  authGate.hidden=true;appShell.hidden=false;
  const display=profile?.full_name||user.email?.split("@")[0]||"User";
  document.querySelector(".user-mini b").textContent=display;
@@ -86,9 +88,77 @@ document.querySelector("#cashierLoginForm").addEventListener("submit",async even
  }catch(error){authStatus("Login kasir gagal: "+(error.message||"Periksa ID dan PIN."));}
  finally{submit.disabled=false;submit.textContent="Masuk sebagai Kasir";}
 });
-document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
+document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}if(orderRealtimeChannel){await supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
 
 const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",settings:"Settings"};
+
+function updateOrderNotificationBadge(count){
+ const badge=document.querySelector("#orderNotificationBadge");
+ if(!badge)return;
+ badge.textContent=String(count||0);
+ badge.hidden=!(count>0);
+}
+function playOrderNotificationSound(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+  orderNotificationAudio=orderNotificationAudio||new AudioCtx();
+  if(orderNotificationAudio.state==="suspended")orderNotificationAudio.resume();
+  const ctx=orderNotificationAudio,osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.setValueAtTime(880,ctx.currentTime);
+  osc.frequency.setValueAtTime(1174,ctx.currentTime+0.12);
+  gain.gain.setValueAtTime(0.0001,ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.42);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+0.45);
+ }catch(error){}
+}
+async function enableOrderBrowserNotifications(){
+ if(!("Notification" in window)){notify("Browser ini belum mendukung notifikasi.");return;}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission==="granted")notify("Notifikasi pesanan diaktifkan untuk browser ini.");
+  else notify("Izin notifikasi belum diberikan. Notifikasi tetap muncul saat DrinkFlow terbuka.");
+ }catch(error){notify("Izin notifikasi tidak dapat diaktifkan.");}
+}
+function showNewOrderAlert(order){
+ const number=order.order_number||String(order.id||"").slice(0,8);
+ notify("Pesanan baru "+number+" menunggu konfirmasi Owner.");
+ playOrderNotificationSound();
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{
+   const n=new Notification("Pesanan baru · MATCHABOY PASID",{body:"Pesanan "+number+" menunggu konfirmasi.",tag:"drinkflow-order-"+order.id});
+   n.onclick=()=>{window.focus();navigate("orders");n.close();};
+  }catch(error){}
+ }
+ const badge=document.querySelector("#orderNotificationBadge");
+ const current=Number(badge?.textContent||0);
+ updateOrderNotificationBadge(current+1);
+}
+function startOrderNotifications(){
+ if(currentRole!=="owner"||!supabaseClient)return;
+ if(orderRealtimeChannel){supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}
+ supabaseClient.from("orders").select("id").eq("order_status","pending").then(({data,error})=>{
+  if(!error)knownPendingOrderIds=new Set((data||[]).map(x=>String(x.id)));
+  updateOrderNotificationBadge(knownPendingOrderIds.size);
+ });
+ orderRealtimeChannel=supabaseClient.channel("owner-order-notifications")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},payload=>{
+   const order=payload.new||{};
+   if(order.order_status==="pending"&&!knownPendingOrderIds.has(String(order.id))){
+    knownPendingOrderIds.add(String(order.id));showNewOrderAlert(order);
+   }
+  })
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders"},payload=>{
+   const order=payload.new||{};
+   if(order.order_status!=="pending")knownPendingOrderIds.delete(String(order.id));
+   updateOrderNotificationBadge(knownPendingOrderIds.size);
+  })
+  .subscribe(status=>{
+   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("DrinkFlow order notifications:",status);
+  });
+}
+
 function notify(message){const toast=document.querySelector("#toast");toast.textContent=message;toast.classList.add("show");window.clearTimeout(notify.timer);notify.timer=window.setTimeout(()=>toast.classList.remove("show"),2800);}
 
 function dfDayOffset(offset){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return new Date(Date.UTC(+p.year,+p.month-1,+p.day+offset)).toISOString().slice(0,10);}
@@ -1078,6 +1148,7 @@ function navigate(view){
  if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
 document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
+document.querySelector("#enableOrderNotifications")?.addEventListener("click",enableOrderBrowserNotifications);
 if(initSupabase()){
  supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){appShell.hidden=true;authGate.hidden=false;}});
  checkSession();
