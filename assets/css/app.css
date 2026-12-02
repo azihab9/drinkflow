@@ -1972,3 +1972,9 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
 .pp-rank{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#edf5ea;color:#547b51;font-weight:800;font-size:11px}.pp-unavailable{font-size:10px;color:#a07c49}
 .pp-disclaimer{margin:0 2px 20px}.pp-table td{vertical-align:middle}.pp-table td strong{color:#344b39}
 @media(max-width:760px){.pp-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pp-summary-card{min-height:102px;padding:12px;border-radius:13px;gap:6px}.pp-summary-card>span{font-size:10px}.pp-summary-card>strong{font-size:clamp(17px,5vw,21px)}.pp-summary-card>small{font-size:9px}.pp-highlight-grid,.pp-analysis-grid{grid-template-columns:1fr;gap:9px;margin-bottom:10px}.pp-highlight{padding:14px!important}.pp-highlight h2{font-size:17px}.pp-highlight>strong{font-size:23px}.pp-chart-label{font-size:11px}.pp-profit-lines>div{font-size:11px}.pp-table{min-width:720px}.pp-disclaimer{font-size:9px}}
+
+/* Owner order notifications */
+.order-notification-button{position:relative;width:38px;height:38px;border:1px solid var(--line,#e7e9e5);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#20251f);font-size:20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.order-notification-button span{position:absolute;right:-5px;top:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#d94c42;color:#fff;font-size:10px;font-weight:700;line-height:17px;text-align:center}
+.order-notification-button span[hidden]{display:none}
+@media(max-width:640px){.order-notification-button{width:34px;height:34px;border-radius:10px}.top-actions{gap:8px}}
