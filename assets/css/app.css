@@ -1458,3 +1458,17 @@ body.product-editor-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.achievement-ring,.achievement-track span{transition:none!important}}
 
 @property --progress{syntax:'<angle>';inherits:false;initial-value:0deg}
+
+
+/* Financial overview animated goal indicator */
+.finance-goal-mini{display:flex;align-items:center;gap:11px;flex:none;padding:8px 12px 8px 8px;border:1px solid #e7eee5;border-radius:13px;background:#fbfdfb}
+.finance-goal-ring{--progress:0deg;width:66px;height:66px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#86a987 0deg,#86a987 var(--progress),#e8eee7 var(--progress),#e8eee7 360deg);transition:background 1s ease}
+.finance-goal-ring>div{width:52px;height:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff}
+.finance-goal-ring strong{color:#36523d;font-size:15px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.finance-goal-ring small{margin-top:3px;color:#89968b;font-size:8px;text-transform:uppercase;letter-spacing:.6px}
+.finance-goal-mini>span{display:flex;flex-direction:column;gap:4px;max-width:155px}
+.finance-goal-mini>span b{color:#526b56;font-size:10px}
+.finance-goal-mini>span>small{color:#8a968c;font-size:10px;line-height:1.4}
+.monthly-finance-card>strong{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.finance-goal-mini{gap:8px;padding:6px 9px 6px 6px}.finance-goal-ring{width:54px;height:54px}.finance-goal-ring>div{width:43px;height:43px}.finance-goal-ring strong{font-size:13px}.finance-goal-mini>span{max-width:120px}.finance-goal-mini>span b{font-size:9px}.finance-goal-mini>span>small{font-size:9px}}
+@media(max-width:480px){.monthly-finance-panel .panel-heading{flex-wrap:wrap}.finance-goal-mini{width:100%;justify-content:flex-start}.finance-goal-mini>span{max-width:none}}
