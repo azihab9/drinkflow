@@ -123,7 +123,7 @@ async function loadOverview(){
  const capitalSettings=capitalSettingsResult.data||null,initialCapital=Number(capitalSettings?.initial_capital||0),capitalStartDate=capitalSettings?.start_date||todayDate;
  const capitalExpensesResult=capitalSettings?await supabaseClient.from("expenses").select("amount").gte("expense_date",capitalStartDate).lte("expense_date",todayDate):{data:[],error:null};
  if(capitalExpensesResult.error){page.innerHTML='<div class="panel"><h2>Gagal memuat sisa modal</h2><p>'+escapeHtml(capitalExpensesResult.error.message)+'</p><button class="secondary-button" id="retryOverview">Coba lagi</button></div>';page.querySelector("#retryOverview").onclick=loadOverview;return;}
- const capitalSpent=(capitalExpensesResult.data||[]).reduce((n,x)=>n+Number(x.amount||0),0),remainingCapital=initialCapital-capitalSpent,remainingCapitalPct=initialCapital>0?remainingCapital/initialCapital*100:0;
+ const capitalSpent=(capitalExpensesResult.data||[]).reduce((n,x)=>n+Number(x.amount||0),0),remainingCapital=initialCapital-capitalSpent,remainingCapitalPct=initialCapital>0?Math.max(0,Math.min(100,remainingCapital/initialCapital*100)):0;
  const dailyTarget=200000,monthlyTarget=8000000;
  const dailyAchievement=(targetTodayOrders.data||[]).reduce((n,x)=>n+Number(x.total_amount||0),0);
  const monthlyAchievement=(targetMonthOrders.data||[]).reduce((n,x)=>n+Number(x.total_amount||0),0);
