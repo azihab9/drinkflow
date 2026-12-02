@@ -1930,3 +1930,23 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
  #appShell .achievement-ring{width:66px!important;height:66px!important}
  #appShell .monthly-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Keep decorative drink doodles clear of achievement text on phones */
+@media(max-width:760px){
+ #appShell .achievement-panel:after{display:none!important}
+ #appShell .achievement-panel:before{display:none!important}
+ #appShell .achievement-card{overflow:hidden!important}
+ #appShell .achievement-card:after{
+  right:10px!important;bottom:9px!important;
+  width:44px!important;height:44px!important;
+  opacity:.11!important;z-index:0!important;
+ }
+ #appShell .achievement-info{
+  padding-right:54px!important;
+  position:relative!important;z-index:2!important;
+ }
+ #appShell .achievement-track{width:100%!important;max-width:100%!important}
+ #appShell .achievement-status{position:relative!important;z-index:2!important}
+ #appShell .achievement-ring-wrap{position:relative!important;z-index:2!important}
+}
