@@ -27,7 +27,7 @@ function showApp(profile,user){
   const candidate=sessionStorage.getItem("drinkflow:lastView");
   if(candidate&&Object.prototype.hasOwnProperty.call(labels,candidate))savedView=candidate;
  }catch(error){}
- if(currentRole!=="owner"&&["products","productPerformance","inventory","costRecipe","expenses","finance","payroll","reports","settings"].includes(savedView))savedView="pos";
+ if(currentRole!=="owner"&&!["overview","pos","orders","salesHistory"].includes(savedView))savedView="pos";
  navigate(savedView);
 }
 async function checkSession(){
@@ -1194,8 +1194,8 @@ async function openPayrollDetail(periodId){
 }
 
 function navigate(view){
- const ownerOnlyViews=["products","productPerformance","inventory","costRecipe","expenses","finance","payroll","reports","settings"];
- if(currentRole!=="owner"&&ownerOnlyViews.includes(view)){notify("Menu ini hanya tersedia untuk Owner.");return;}
+ const cashierAllowedViews=["overview","pos","orders","salesHistory"];
+ if(currentRole!=="owner"&&!cashierAllowedViews.includes(view)){notify("Menu ini hanya tersedia untuk Owner.");return;}
  if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
 document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
