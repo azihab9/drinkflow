@@ -153,18 +153,33 @@ async function loadProducts(){
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function openProductEditor(product,channels,priceMap){
- const host=document.querySelector("#productEditor"),editing=!!product;
+ const editing=!!product;
  const prices=(channels||[]).map(c=>{
   const value=editing?(priceMap.get(product.id+"_"+c.id)??""):"";
   return '<label class="price-field"><span>'+escapeHtml(c.name)+'</span><input type="number" min="0" step="500" name="price_'+c.id+'" placeholder="Harga Rp" value="'+value+'"></label>';
  }).join("");
- host.innerHTML='<div class="editor-backdrop"><form class="product-editor" id="productForm"><div class="editor-heading"><div><div class="eyebrow">PRODUCT MANAGEMENT</div><h2>'+(editing?"Edit produk":"Tambah produk")+'</h2><p>Isi informasi produk dan harga setiap channel.</p></div><button type="button" class="icon-close" id="closeEditor">×</button></div><div class="form-grid"><label>SKU<input name="sku" required maxlength="30" value="'+escapeHtml(product?.sku||"")+'" placeholder="MTC012"></label><label>Nama produk<input name="name" required value="'+escapeHtml(product?.name||"")+'" placeholder="Nama minuman"></label><label>Satuan<input name="unit" required value="'+escapeHtml(product?.unit||"cup")+'" placeholder="cup"></label><label class="wide-field">Deskripsi<textarea name="description" rows="2" placeholder="Deskripsi singkat (opsional)">'+escapeHtml(product?.description||"")+'</textarea></label></div><div class="price-section"><h3>Harga jual per channel</h3><div class="price-grid">'+prices+'</div></div>'+(editing?'<label class="active-toggle"><input type="checkbox" name="is_active" '+(product.is_active===false?"":"checked")+'> Produk aktif dan dapat dijual</label>':'')+'<div class="editor-actions"><button type="button" class="secondary-button" id="cancelEditor">Batal</button><button type="submit" class="primary-button" id="saveProduct">Simpan produk</button></div><p class="editor-message" id="editorMessage"></p></form></div>';
- const close=()=>{editorOverlay.remove();host.innerHTML="";};
- document.querySelector("#closeEditor").addEventListener("click",close);
- document.querySelector("#cancelEditor").addEventListener("click",close);
- document.querySelector("#productForm").addEventListener("submit",async event=>{
+ const overlay=document.createElement("div");
+ overlay.className="editor-backdrop product-editor-overlay";
+ overlay.innerHTML='<form class="product-editor" id="productForm" role="dialog" aria-modal="true" aria-labelledby="productEditorTitle"><div class="editor-heading"><div><div class="eyebrow">PRODUCT MANAGEMENT</div><h2 id="productEditorTitle">'+(editing?"Edit produk":"Tambah produk")+'</h2><p>Isi informasi produk dan harga setiap channel.</p></div><button type="button" class="icon-close" id="closeEditor" aria-label="Tutup form">×</button></div><div class="form-grid"><label>SKU<input name="sku" required maxlength="30" value="'+escapeHtml(product?.sku||"")+'" placeholder="MTC012"></label><label>Nama produk<input name="name" required value="'+escapeHtml(product?.name||"")+'" placeholder="Nama minuman"></label><label>Satuan<input name="unit" required value="'+escapeHtml(product?.unit||"cup")+'" placeholder="cup"></label><label class="wide-field">Deskripsi<textarea name="description" rows="2" placeholder="Deskripsi singkat (opsional)">'+escapeHtml(product?.description||"")+'</textarea></label></div><div class="price-section"><h3>Harga jual per channel</h3><div class="price-grid">'+prices+'</div></div>'+(editing?'<label class="active-toggle"><input type="checkbox" name="is_active" '+(product.is_active===false?"":"checked")+'> Produk aktif dan dapat dijual</label>':'')+'<div class="editor-actions"><button type="button" class="secondary-button" id="cancelEditor">Batal</button><button type="submit" class="primary-button" id="saveProduct">Simpan produk</button></div><p class="editor-message" id="editorMessage" role="status"></p></form>';
+ document.body.appendChild(overlay);
+ const form=overlay.querySelector("#productForm");
+ const close=()=>{
+  overlay.removeEventListener("click",onBackdropClick);
+  document.removeEventListener("keydown",onEscape);
+  document.body.classList.remove("product-editor-open");
+  overlay.remove();
+ };
+ const onBackdropClick=event=>{if(event.target===overlay)close();};
+ const onEscape=event=>{if(event.key==="Escape")close();};
+ overlay.addEventListener("click",onBackdropClick);
+ document.addEventListener("keydown",onEscape);
+ document.body.classList.add("product-editor-open");
+ overlay.querySelector("#closeEditor").addEventListener("click",close);
+ overlay.querySelector("#cancelEditor").addEventListener("click",close);
+ form.querySelector('[name="sku"]').focus();
+ form.addEventListener("submit",async event=>{
   event.preventDefault();
-  const form=event.currentTarget,button=document.querySelector("#saveProduct"),message=document.querySelector("#editorMessage");
+  const button=overlay.querySelector("#saveProduct"),message=overlay.querySelector("#editorMessage");
   button.disabled=true;button.textContent="Menyimpan...";
   try{
    const fd=new FormData(form),payload={sku:String(fd.get("sku")).trim(),name:String(fd.get("name")).trim(),unit:String(fd.get("unit")).trim(),description:String(fd.get("description")||"").trim()||null,updated_at:new Date().toISOString()};
@@ -189,11 +204,10 @@ function openProductEditor(product,channels,priceMap){
      :await supabaseClient.from("product_channel_prices").insert({product_id:saved.id,channel_id:channel.id,price:numeric});
     if(result.error)throw result.error;
    }
-   host.innerHTML="";notify(editing?"Produk berhasil diperbarui.":"Produk berhasil ditambahkan.");await loadProducts();
+   close();notify(editing?"Produk berhasil diperbarui.":"Produk berhasil ditambahkan.");await loadProducts();
   }catch(error){message.textContent="Gagal menyimpan: "+error.message;button.disabled=false;button.textContent="Simpan produk";}
  });
 }
-
 
 let posState={products:[],channels:[],prices:[],channel:null,cart:[]};
 async function loadPOS(){
