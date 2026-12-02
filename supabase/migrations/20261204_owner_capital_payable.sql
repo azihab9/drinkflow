@@ -23,6 +23,22 @@ using (exists (
 ));
 grant select on public.owner_capital_repayments to authenticated;
 
+-- Backfill earlier owner-paid expenses that already have a personal cash source.
+insert into public.owner_capital_contributions
+  (contribution_date, amount, contribution_type, description, source_type, source_id, cash_account_id)
+select
+  e.expense_date,
+  e.amount,
+  'expense_paid_personally',
+  'Modal pemilik: ' || coalesce(nullif(trim(e.description),''),'pengeluaran usaha'),
+  'expense',
+  e.id,
+  e.cash_account_id
+from public.expenses e
+join public.cash_accounts a on a.id = e.cash_account_id
+where a.code = 'personal'
+on conflict (source_type, source_id) do nothing;
+
 -- Personal-funded expenses are not constrained by a fictitious personal cash balance.
 -- Business-funded expenses still require and validate the MATCHABOY cash balance.
 create or replace function public.record_expense_with_cash(
