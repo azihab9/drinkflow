@@ -1499,3 +1499,95 @@ body.product-editor-open{overflow:hidden}
   }
   .main-area{min-width:0}
 }
+
+
+/* Matchaboy doodle accents — subtle line-art across the workspace */
+:root{
+ --doodle-green:#7fa66e;
+ --doodle-matcha:#9ab66e;
+ --doodle-gold:#d9ad56;
+}
+.metric-card,.achievement-panel,.achievement-card,.monthly-finance-card,.panel{
+ position:relative;
+}
+.metric-card,.achievement-card,.monthly-finance-card{overflow:hidden}
+.metric-card:after,.achievement-card:after,.monthly-finance-card:after{
+ content:"";
+ position:absolute;
+ z-index:0;
+ right:16px;
+ bottom:10px;
+ width:58px;
+ height:58px;
+ opacity:.16;
+ pointer-events:none;
+ background-repeat:no-repeat;
+ background-position:center;
+ background-size:contain;
+ transform:rotate(-8deg);
+}
+.metric-card>* ,.achievement-card>* ,.monthly-finance-card>*{position:relative;z-index:1}
+.metric-card:nth-child(1):after,.achievement-card.daily:after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%237fa66e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 31h48l-5 55H30z'/%3E%3Cpath d='M20 28h56v9H20zM43 28V9h8v19M72 43h9c12 0 11 22-3 22h-8'/%3E%3Cpath d='M39 53c7 7 14 7 21 0M43 68c5 4 10 4 15 0'/%3E%3C/svg%3E");
+}
+.metric-card:nth-child(2):after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23c29d4e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M27 15h46v70H27zM37 31h26M37 43h26M37 55h17M37 69h22'/%3E%3Cpath d='M18 25l-6 7M82 68l7 7'/%3E%3C/svg%3E");
+}
+.metric-card:nth-child(3):after,.achievement-card.monthly:after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23c49b68' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 72Q50 88 78 72L69 83H31zM29 68l8-31M42 68l8-39M55 68l8-31M68 68l5-24'/%3E%3Cpath d='M36 26l-4-8M51 20l1-9M66 29l6-7'/%3E%3C/svg%3E");
+}
+.metric-card:nth-child(4):after,.monthly-finance-card:nth-child(4):after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%237fa66e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 78Q32 29 83 18Q76 69 28 82Q43 55 70 36'/%3E%3Cpath d='M28 82Q19 62 11 58M47 61Q47 45 41 37M61 47Q77 48 84 54'/%3E%3C/svg%3E");
+}
+.achievement-panel:before{
+ content:"";
+ position:absolute;
+ right:31%;
+ top:8px;
+ width:92px;
+ height:82px;
+ opacity:.12;
+ pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%237fa66e' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 78Q22 32 73 17Q75 64 27 82M25 78Q48 48 67 29M38 57Q30 43 20 42M51 44Q65 47 75 57'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.monthly-finance-card:nth-child(1):after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%237fa66e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M25 37h50l-5 48H30zM20 32h60v9H20zM44 32V13h8v19'/%3E%3Cpath d='M38 56q12 12 24 0M41 69q9 7 18 0'/%3E%3C/svg%3E");
+}
+.monthly-finance-card:nth-child(2):after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23b58b76' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M27 14h46v72H27zM37 31h26M37 45h26M37 59h16M37 72h22'/%3E%3C/svg%3E");
+}
+.monthly-finance-card:nth-child(3):after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23b89a50' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 38h64v44H18zM18 47h64M30 38V27h40v11'/%3E%3Cpath d='M65 59h17v14H65q-10-7 0-14z'/%3E%3C/svg%3E");
+}
+.welcome-row{position:relative;overflow:hidden}
+.welcome-row:after{
+ content:"";
+ position:absolute;
+ right:28px;
+ top:50%;
+ transform:translateY(-50%) rotate(-5deg);
+ width:86px;
+ height:86px;
+ opacity:.18;
+ pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%237fa66e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 35h48l-5 53H31zM19 30h58v9H19zM43 30V9h8v21M72 48h8q13 0 10 13q-2 9-17 8'/%3E%3Cpath d='M40 57q10 9 20 0M44 72q7 5 14 0'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.sidebar{position:relative}
+@media(min-width:761px){
+ .sidebar:after{
+  content:"";
+  position:fixed;
+  left:32px;
+  bottom:92px;
+  width:132px;
+  height:132px;
+  opacity:.19;
+  pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%237fa66e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 42h55l-7 65H37zM24 36h67v10H24zM54 36V12h8v24M85 56h9q13 0 10 16q-2 10-17 8'/%3E%3Cpath d='M48 65q10 9 21 0M49 84q10 7 20 0M18 19q-8-7-13 1q-4 9 12 16q14-9 8-17q-3-4-7 0z'/%3E%3C/svg%3E") center/contain no-repeat;
+ }
+}
+@media(max-width:760px){
+ .welcome-row:after{right:10px;width:54px;height:54px;opacity:.12}
+ .achievement-panel:before{right:4%;width:55px;height:55px}
+ .metric-card:after,.achievement-card:after,.monthly-finance-card:after{width:42px;height:42px;right:8px;bottom:7px;opacity:.12}
+}
