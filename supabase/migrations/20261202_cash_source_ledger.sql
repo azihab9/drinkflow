@@ -387,6 +387,8 @@ begin
 end;
 $;
 
+grant select, insert, update, delete on public.cash_accounts to authenticated;
+grant select, insert, update, delete on public.cash_transactions to authenticated;
 grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
 grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated; 
 grant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated; 
