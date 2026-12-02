@@ -718,25 +718,18 @@ async function loadExpenses(){
 async function loadFinance(){
  const page=document.querySelector("#pageContent");
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · FINANCE</div><h1>Finance</h1><p>Pelacakan saldo dana pribadi dan kas MATCHABOY.</p></div><button class="secondary-button" id="refreshFinance">↻ Refresh</button></div><div class="panel">Memuat buku kas...</div>';
- const [accountsResult,txResult,ordersResult,expenseResult,payrollResult]=await Promise.all([
+ const [accountsResult,txResult,balancesResult]=await Promise.all([
   supabaseClient.from("cash_accounts").select("*").eq("is_active",true).order("code"),
-  supabaseClient.from("cash_transactions").select("*").order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(1000),
-  supabaseClient.from("orders").select("id,total_amount,net_amount,order_status").eq("order_status","completed"),
-  supabaseClient.from("expenses").select("id,cash_account_id").limit(1000),
-  supabaseClient.from("payroll_items").select("id,net_amount,paid_at").not("paid_at","is",null)
+  supabaseClient.from("cash_transactions").select("*").order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(100),
+  supabaseClient.rpc("get_cash_account_balances")
  ]);
- const err=accountsResult.error||txResult.error;
+ const err=accountsResult.error||txResult.error||balancesResult.error;
  if(err){
   page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · FINANCE</div><h1>Finance</h1><p>Pelacakan saldo dana pribadi dan kas MATCHABOY.</p></div></div><div class="panel cash-setup-warning"><h2>Pelacakan saldo belum diaktifkan</h2><p>Database perlu menjalankan migrasi cash-source-ledger terlebih dahulu. Tidak ada data lama yang dihapus atau diubah.</p><p>File migrasi tersedia di GitHub: supabase/migrations/20261202_cash_source_ledger.sql</p></div><button class="secondary-button" id="retryFinance">Coba lagi</button>';
   page.querySelector("#retryFinance").onclick=loadFinance;return;
  }
  const accounts=accountsResult.data||[],transactions=txResult.data||[];
- const sum=arr=>arr.reduce((n,x)=>n+Number(x.amount||0),0);
- const balanceFor=account=>{
-  const own=transactions.filter(t=>t.account_id===account.id&&t.transaction_date>=account.opening_balance_date);
-  return Number(account.opening_balance||0)+own.reduce((n,t)=>n+(t.transaction_type==="income"||t.transaction_type==="transfer_in"?Number(t.amount):-Number(t.amount)),0);
- };
- const balances=accounts.map(x=>({...x,balance:balanceFor(x),hasTransactions:transactions.some(t=>t.account_id===x.id)}));
+ const balances=(balancesResult.data||[]).map(x=>({...x,balance:Number(x.current_balance||0),hasTransactions:Number(x.transaction_count||0)>0}));
  const today=dfDayOffset(0),month=today.slice(0,7),monthTx=transactions.filter(t=>String(t.transaction_date).startsWith(month));
  const accountMap=Object.fromEntries(accounts.map(x=>[x.id,x.name]));
  const totalIn=monthTx.filter(t=>["income","transfer_in"].includes(t.transaction_type)).reduce((n,t)=>n+Number(t.amount),0);
