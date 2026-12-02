@@ -164,7 +164,7 @@ begin
   where id = p_from_account_id and is_active and opening_balance_set
   for update;
   if not found then raise exception 'Atur saldo awal rekening sumber terlebih dahulu di menu Finance.'; end if;
-  if not exists (select 1 from public.cash_accounts where id = p_to_account_id and is_active) then
+  if not exists (select 1 from public.cash_accounts where id = p_to_account_id and is_active and opening_balance_set) then
     raise exception 'Rekening tujuan tidak aktif.';
   end if;
   select coalesce(sum(case when transaction_type in ('income','transfer_in') then amount else -amount end),0)
