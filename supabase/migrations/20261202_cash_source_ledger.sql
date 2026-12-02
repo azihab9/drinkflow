@@ -327,6 +327,7 @@ returns table (
   name text,
   opening_balance numeric,
   opening_balance_date date,
+  opening_balance_set boolean,
   current_balance numeric,
   transaction_count bigint
 )
@@ -351,7 +352,7 @@ begin
   left join public.cash_transactions t
     on t.account_id = a.id and t.transaction_date >= a.opening_balance_date
   where a.is_active = true
-  group by a.id, a.code, a.name, a.opening_balance, a.opening_balance_date
+  group by a.id, a.code, a.name, a.opening_balance, a.opening_balance_date, a.opening_balance_set
   order by a.code;
 end;
 $;
