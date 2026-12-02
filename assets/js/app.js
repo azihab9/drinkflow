@@ -596,13 +596,14 @@ async function loadOrders(openLatestReceipt=false){
   const labels={pending:"Menunggu pembayaran",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"};
   const date=o.created_at?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(o.created_at)):"—";
   const payment={cash:"Tunai",qris:"QRIS",transfer:"Transfer"}[o.payment_method]||o.payment_method||"—";
-  return '<article class="order-card"><div class="order-card-top"><div><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(channelMap.get(o.channel_id)||"Channel")+' · '+date+'</small></div><span class="order-status '+escapeHtml(o.order_status)+'">'+escapeHtml(labels[o.order_status]||o.order_status)+'</span></div><div class="order-items">'+(lines||"<small>Detail item tidak tersedia.</small>")+'</div><div class="order-totals"><span>Total <b>'+money(o.total_amount)+'</b></span><span>Komisi <b>'+money(o.platform_fee)+'</b></span><span>Estimasi diterima <b>'+money(o.net_amount)+'</b></span></div><div class="order-card-bottom"><small>Pembayaran: '+escapeHtml(payment)+'</small><button type="button" class="secondary-button receipt-button" data-view-receipt="'+o.id+'">Lihat struk</button>'+(o.order_status==="pending"&&currentRole==="owner"?'<button class="primary-button confirm-payment" data-confirm-order="'+o.id+'">Konfirmasi pembayaran</button>':(o.order_status==="pending"&&currentRole!=="owner"?'<small class="muted">Menunggu konfirmasi Owner</small>':''))+'</div>'+(o.notes?'<p class="order-notes">Catatan: '+escapeHtml(o.notes)+'</p>':'')+'</article>';
+  return '<article class="order-card"><div class="order-card-top"><div><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(channelMap.get(o.channel_id)||"Channel")+' · '+date+'</small></div><span class="order-status '+escapeHtml(o.order_status)+'">'+escapeHtml(labels[o.order_status]||o.order_status)+'</span></div><div class="order-items">'+(lines||"<small>Detail item tidak tersedia.</small>")+'</div><div class="order-totals"><span>Total <b>'+money(o.total_amount)+'</b></span><span>Komisi <b>'+money(o.platform_fee)+'</b></span><span>Estimasi diterima <b>'+money(o.net_amount)+'</b></span></div><div class="order-card-bottom"><small>Pembayaran: '+escapeHtml(payment)+'</small><button type="button" class="secondary-button receipt-button" data-view-receipt="'+o.id+'">Lihat struk</button>'+(o.order_status==="pending"&&currentRole==="owner"?'<button class="primary-button confirm-payment" data-confirm-order="'+o.id+'">Konfirmasi pembayaran</button><button type="button" class="secondary-button cancel-order-button" data-cancel-order="'+o.id+'">Batalkan</button>':(o.order_status==="pending"&&currentRole!=="owner"?'<small class="muted">Menunggu konfirmasi Owner</small>':''))+'</div>'+(o.notes?'<p class="order-notes">Catatan: '+escapeHtml(o.notes)+'</p>':'')+'</article>';
  }).join("");
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Orders</h1><p>Kelola transaksi dan konfirmasi pembayaran.</p></div><button class="secondary-button" id="refreshOrders">↻ Refresh</button></div>'+dfDateFilterMarkup("orders")+'<div class="order-summary"><div class="order-summary-card"><small>Total transaksi terbaru</small><strong>'+orders.length+'</strong></div><div class="order-summary-card"><small>Menunggu konfirmasi</small><strong>'+pending+'</strong></div><div class="order-summary-card"><small>Selesai</small><strong>'+orders.filter(o=>o.order_status==="completed").length+'</strong></div></div><div class="orders-list">'+(rows||'<div class="panel order-empty">Belum ada transaksi. Buat pesanan pertama dari Point of Sale.</div>')+'</div>';
  document.querySelector("#refreshOrders").addEventListener("click",loadOrders);
  dfBindDateFilter(page,"orders",loadOrders);
  document.querySelectorAll("[data-view-receipt]").forEach(b=>b.addEventListener("click",()=>showOrderReceipt(b.dataset.viewReceipt,orders, itemMap, channelMap)));
  document.querySelectorAll("[data-confirm-order]").forEach(b=>b.addEventListener("click",()=>confirmPayment(b.dataset.confirmOrder,b)));
+ document.querySelectorAll("[data-cancel-order]").forEach(b=>b.addEventListener("click",()=>cancelOrder(b.dataset.cancelOrder,b)));
  if(openLatestReceipt&&orders.length)showOrderReceipt(orders[0].id,orders,itemMap,channelMap);
 }
 function showOrderReceipt(orderId,orders,itemMap,channelMap){
@@ -624,6 +625,17 @@ function showOrderReceipt(orderId,orders,itemMap,channelMap){
   catch(error){if(error.name!=="AbortError")notify("Tidak dapat membagikan struk: "+error.message);}
  };
 }
+async function cancelOrder(orderId,button){
+ if(!window.confirm("Batalkan pesanan ini? Pesanan yang dibatalkan tidak dapat dikonfirmasi kembali."))return;
+ button.disabled=true;button.textContent="Membatalkan...";
+ try{
+  const {data,error}=await supabaseClient.rpc("cancel_sale_order",{p_order_id:orderId});
+  if(error)throw error;
+  if(!data?.success)throw new Error("Pembatalan tidak berhasil.");
+  notify("Pesanan berhasil dibatalkan.");await loadOrders();
+ }catch(error){notify("Gagal membatalkan pesanan: "+error.message);button.disabled=false;button.textContent="Batalkan";}
+}
+
 async function confirmPayment(orderId,button){
  if(!window.confirm("Pastikan pembayaran sudah benar-benar diterima. Konfirmasi transaksi ini?"))return;
  button.disabled=true;button.textContent="Mengonfirmasi...";
