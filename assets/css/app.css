@@ -1482,3 +1482,20 @@ body.product-editor-open{overflow:hidden}
 .capital-settings-panel .finance-form button{min-height:43px}
 .capital-settings-panel .finance-form .editor-message{grid-column:1/-1}
 @media(max-width:600px){.capital-settings-panel .finance-form{grid-template-columns:1fr}.capital-settings-panel .finance-form .editor-message{grid-column:auto}}
+
+
+/* Keep desktop sidebar stationary while the workspace content scrolls */
+@media(min-width:761px){
+  .app-shell{align-items:flex-start}
+  .sidebar{
+    position:sticky;
+    top:0;
+    align-self:flex-start;
+    height:100vh;
+    min-height:100vh;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+  .main-area{min-width:0}
+}
