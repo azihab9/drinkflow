@@ -2070,3 +2070,6 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
  .history-sale-foot{flex-wrap:wrap;gap:9px}
  .history-sale-foot strong{margin-left:auto}
 }
+
+/* Keep role-restricted navigation hidden even when responsive rules force display:flex. */
+#appShell [data-owner-only][hidden]{display:none!important}
