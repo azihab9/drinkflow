@@ -133,7 +133,7 @@ async function loadOverview(){
   const bounded=Math.max(0,Math.min(100,pct));
   requestAnimationFrame(()=>{ringEl.style.setProperty("--progress",(bounded*3.6)+"deg");barEl.style.width=bounded+"%";});
   const start=performance.now(),duration=1050;
-  const tick=now=>{const t=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-t,3);percentEl.textContent=Math.round(bounded*eased)+"%";valueEl.textContent=money(value*eased);if(t<1)requestAnimationFrame(tick);};
+  const tick=now=>{const t=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-t,3);percentEl.textContent=Math.round(Math.max(0,pct)*eased)+"%";valueEl.textContent=money(value*eased);if(t<1)requestAnimationFrame(tick);};
   requestAnimationFrame(tick);
  };
  animateAchievement("daily",dailyAchievement,dailyProgress);
