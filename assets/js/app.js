@@ -834,11 +834,18 @@ async function openPayrollDetail(periodId){
   await supabaseClient.from("payroll_periods").update({total_amount:sum}).eq("id",periodId);notify("Komponen gaji diperbarui.");openPayrollDetail(periodId);
  });
  host.querySelectorAll("[data-pay-item]").forEach(btn=>btn.onclick=async()=>{
+  const {data:cashAccounts,error:cashAccountError}=await supabaseClient.from("cash_accounts").select("id,code,name").eq("is_active",true).order("code");
+  if(cashAccountError||!cashAccounts?.length){notify("Pelacakan sumber dana belum aktif. Jalankan migrasi database sebelum mencatat pembayaran gaji.");return;}
   const method=prompt("Metode pembayaran: ketik cash untuk Tunai atau transfer untuk Transfer","transfer");
   if(!method)return;const normalized=method.trim().toLowerCase();if(!["cash","transfer"].includes(normalized)){notify("Metode harus cash atau transfer.");return;}
+  const accountList=cashAccounts.map((x,i)=>(i+1)+". "+x.name).join("\\n");
+  const businessIndex=Math.max(0,cashAccounts.findIndex(x=>x.code==="business"));
+  const accountChoice=prompt("Gaji dibayar dari sumber dana mana?\\n"+accountList+"\\nKetik nomor pilihan:",String(businessIndex+1));
+  if(!accountChoice)return;const selectedAccount=cashAccounts[Number(accountChoice)-1];
+  if(!selectedAccount){notify("Pilihan sumber dana tidak valid.");return;}
   const reference=prompt("Catatan / referensi pembayaran (opsional):","")||null;
-  if(!confirm("Tandai gaji karyawan ini sudah dibayar?"))return;
-  btn.disabled=true;const {error}=await supabaseClient.from("payroll_items").update({payment_method:normalized,payment_reference:reference,paid_at:new Date().toISOString()}).eq("id",btn.dataset.payItem).is("paid_at",null);
+  if(!confirm("Tandai gaji karyawan ini sudah dibayar dari "+selectedAccount.name+"?"))return;
+  btn.disabled=true;const {error}=await supabaseClient.from("payroll_items").update({payment_method:normalized,payment_reference:reference,payment_account_id:selectedAccount.id,paid_at:new Date().toISOString()}).eq("id",btn.dataset.payItem).is("paid_at",null);
   if(error){notify("Gagal mencatat pembayaran: "+error.message);btn.disabled=false;return;}
   const fresh=await supabaseClient.from("payroll_items").select("net_amount,paid_at").eq("period_id",periodId);
   const allPaid=(fresh.data||[]).length>0&&(fresh.data||[]).every(x=>x.paid_at),sum=(fresh.data||[]).reduce((n,x)=>n+Number(x.net_amount||0),0);
