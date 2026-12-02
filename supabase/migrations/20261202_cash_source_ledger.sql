@@ -1,0 +1,229 @@
+-- DrinkFlow cash-source ledger (additive migration)
+-- Existing business data is preserved. Historical transactions are NOT backfilled automatically.
+begin;
+
+create table if not exists public.cash_accounts (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  name text not null,
+  opening_balance numeric(14,2) not null default 0 check (opening_balance >= 0),
+  opening_balance_date date not null default current_date,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.cash_accounts (code, name)
+values ('personal', 'Dana Pribadi'), ('business', 'Kas MATCHABOY')
+on conflict (code) do nothing;
+
+create table if not exists public.cash_transactions (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.cash_accounts(id),
+  transaction_date date not null default current_date,
+  transaction_type text not null check (transaction_type in ('income','expense','transfer_in','transfer_out')),
+  amount numeric(14,2) not null check (amount > 0),
+  category text not null,
+  description text not null,
+  payment_method text,
+  source_type text,
+  source_id uuid,
+  transfer_group_id uuid,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists cash_transactions_account_date_idx
+  on public.cash_transactions(account_id, transaction_date desc, created_at desc);
+create unique index if not exists cash_transactions_source_once_idx
+  on public.cash_transactions(source_type, source_id, transaction_type)
+  where source_type is not null and source_id is not null;
+
+alter table public.expenses
+  add column if not exists cash_account_id uuid references public.cash_accounts(id),
+  add column if not exists cash_transaction_id uuid references public.cash_transactions(id);
+
+alter table public.payroll_items
+  add column if not exists payment_account_id uuid references public.cash_accounts(id);
+
+alter table public.cash_accounts enable row level security;
+alter table public.cash_transactions enable row level security;
+
+drop policy if exists "Owner manages cash accounts" on public.cash_accounts;
+create policy "Owner manages cash accounts" on public.cash_accounts
+for all to authenticated
+using (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
+))
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
+));
+
+drop policy if exists "Owner manages cash transactions" on public.cash_transactions;
+create policy "Owner manages cash transactions" on public.cash_transactions
+for all to authenticated
+using (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
+))
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
+));
+
+create or replace function public.record_expense_with_cash(
+  p_expense_date date,
+  p_category_id uuid,
+  p_amount numeric,
+  p_payment_method text,
+  p_description text,
+  p_receipt_url text,
+  p_cash_account_id uuid
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_expense_id uuid;
+  v_cash_tx_id uuid;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'owner' and is_active = true
+  ) then
+    raise exception 'Hanya Owner aktif yang dapat mencatat pengeluaran.';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Nominal pengeluaran harus lebih dari nol.';
+  end if;
+  if not exists (select 1 from public.cash_accounts where id = p_cash_account_id and is_active) then
+    raise exception 'Sumber dana tidak ditemukan atau tidak aktif.';
+  end if;
+
+  insert into public.expenses (expense_date, category_id, amount, payment_method, description, receipt_url, cash_account_id)
+  values (p_expense_date, p_category_id, p_amount, p_payment_method, p_description, p_receipt_url, p_cash_account_id)
+  returning id into v_expense_id;
+
+  insert into public.cash_transactions
+    (account_id, transaction_date, transaction_type, amount, category, description, payment_method, source_type, source_id, created_by)
+  values
+    (p_cash_account_id, p_expense_date, 'expense', p_amount, 'Pengeluaran', p_description, p_payment_method, 'expense', v_expense_id, auth.uid())
+  returning id into v_cash_tx_id;
+
+  update public.expenses set cash_transaction_id = v_cash_tx_id where id = v_expense_id;
+  return v_expense_id;
+end;
+$$;
+
+create or replace function public.transfer_cash_between_accounts(
+  p_from_account_id uuid,
+  p_to_account_id uuid,
+  p_amount numeric,
+  p_transaction_date date,
+  p_description text
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_group_id uuid := gen_random_uuid();
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'owner' and is_active = true
+  ) then
+    raise exception 'Hanya Owner aktif yang dapat memindahkan dana.';
+  end if;
+  if p_from_account_id = p_to_account_id then
+    raise exception 'Sumber dan tujuan dana harus berbeda.';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Nominal transfer harus lebih dari nol.';
+  end if;
+  if not exists (select 1 from public.cash_accounts where id = p_from_account_id and is_active)
+     or not exists (select 1 from public.cash_accounts where id = p_to_account_id and is_active) then
+    raise exception 'Rekening sumber atau tujuan tidak aktif.';
+  end if;
+
+  insert into public.cash_transactions
+    (account_id, transaction_date, transaction_type, amount, category, description, source_type, transfer_group_id, created_by)
+  values
+    (p_from_account_id, p_transaction_date, 'transfer_out', p_amount, 'Transfer antar dana', p_description, 'cash_transfer', v_group_id, auth.uid()),
+    (p_to_account_id, p_transaction_date, 'transfer_in', p_amount, 'Transfer antar dana', p_description, 'cash_transfer', v_group_id, auth.uid());
+
+  return v_group_id;
+end;
+$$;
+
+create or replace function public.capture_completed_sale_cash()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_account_id uuid;
+  v_amount numeric(14,2);
+begin
+  if new.order_status = 'completed' and old.order_status is distinct from 'completed' then
+    select id into v_account_id from public.cash_accounts where code = 'business' and is_active limit 1;
+    v_amount := coalesce(new.net_amount, new.total_amount, 0);
+    if v_account_id is not null and v_amount > 0 then
+      insert into public.cash_transactions
+        (account_id, transaction_date, transaction_type, amount, category, description, payment_method, source_type, source_id)
+      values
+        (v_account_id, coalesce(new.ordered_at::date, new.created_at::date, current_date), 'income', v_amount, 'Penjualan POS', 'Penerimaan penjualan ' || coalesce(new.order_number, new.id::text), new.payment_method, 'order', new.id)
+      on conflict (source_type, source_id, transaction_type) where source_type is not null and source_id is not null do nothing;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_capture_completed_sale_cash on public.orders;
+create trigger trg_capture_completed_sale_cash
+after update of order_status on public.orders
+for each row execute function public.capture_completed_sale_cash();
+
+create or replace function public.capture_paid_payroll_cash()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_account_id uuid;
+begin
+  if new.paid_at is not null and old.paid_at is null then
+    select coalesce(new.payment_account_id, id) into v_account_id
+    from public.cash_accounts
+    where code = 'business' and is_active
+    limit 1;
+    if new.payment_account_id is not null then
+      v_account_id := new.payment_account_id;
+    end if;
+    if v_account_id is not null and coalesce(new.net_amount,0) > 0 then
+      insert into public.cash_transactions
+        (account_id, transaction_date, transaction_type, amount, category, description, payment_method, source_type, source_id)
+      values
+        (v_account_id, new.paid_at::date, 'expense', new.net_amount, 'Gaji karyawan', 'Pembayaran payroll item ' || new.id::text, new.payment_method, 'payroll_item', new.id)
+      on conflict (source_type, source_id, transaction_type) where source_type is not null and source_id is not null do nothing;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_capture_paid_payroll_cash on public.payroll_items;
+create trigger trg_capture_paid_payroll_cash
+after update of paid_at on public.payroll_items
+for each row execute function public.capture_paid_payroll_cash();
+
+grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
+grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated;
+
+commit;
