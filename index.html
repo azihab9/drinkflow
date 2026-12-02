@@ -47,7 +47,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
         <div class="breadcrumb"><span>Workspace</span><i>/</i><b id="breadcrumbTitle">Overview</b></div>
-        <nav class="df-top-tabs" aria-label="Quick navigation"><button data-view="overview" class="active">Overview</button><button data-view="pos">POS</button><button data-view="orders">Orders</button><button data-view="inventory">Inventory</button><button data-view="products">Catalog</button><button data-view="reports">Reports</button></nav><div class="top-actions"><span class="date-chip" id="todayLabel"></span><span class="top-avatar" id="topAvatar">M</span><button class="logout-button" id="logoutButton">Keluar</button></div>
+        <nav class="df-top-tabs" aria-label="Quick navigation"><button data-view="overview" class="active">Overview</button><button data-view="pos">POS</button><button data-view="orders">Orders</button><button data-view="inventory">Inventory</button><button data-view="products">Catalog</button><button data-view="reports">Reports</button></nav><div class="top-actions"><button type="button" class="order-notification-button" id="enableOrderNotifications" title="Aktifkan notifikasi pesanan" aria-label="Aktifkan notifikasi pesanan">♧<span id="orderNotificationBadge" hidden>0</span></button><span class="date-chip" id="todayLabel"></span><span class="top-avatar" id="topAvatar">M</span><button class="logout-button" id="logoutButton">Keluar</button></div>
       </header>
 
       <section class="page-content" id="pageContent">
@@ -88,6 +88,6 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/app.js?v=20261216-pos-clear-cart-fix"></script>
+  <script src="assets/js/app.js?v=20261217-owner-order-notifications"></script>
 </body>
 </html>
