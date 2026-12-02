@@ -363,10 +363,35 @@ begin
 end;
 $$;
 
+create or replace function public.get_cash_month_summary(p_month_start date)
+returns table (total_in numeric, total_out numeric, transaction_count bigint)
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not exists (
+    select 1 from public.profiles
+    where profiles.id = auth.uid() and profiles.role = 'owner' and profiles.is_active = true
+  ) then
+    raise exception 'Hanya Owner aktif yang dapat melihat ringkasan kas.';
+  end if;
+  return query
+  select
+    coalesce(sum(case when transaction_type in ('income','transfer_in') then amount else 0 end),0),
+    coalesce(sum(case when transaction_type in ('expense','transfer_out') then amount else 0 end),0),
+    count(*)
+  from public.cash_transactions
+  where transaction_date >= p_month_start
+    and transaction_date < (p_month_start + interval '1 month')::date;
+end;
+$;
+
 grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
 grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated; 
 grant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated; 
 grant execute on function public.set_cash_account_opening_balance(uuid,numeric,date) to authenticated; 
 grant execute on function public.get_cash_account_balances() to authenticated;
+grant execute on function public.get_cash_month_summary(date) to authenticated;
 
 commit;
