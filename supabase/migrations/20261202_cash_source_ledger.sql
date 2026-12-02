@@ -368,7 +368,7 @@ returns table (total_in numeric, total_out numeric, transaction_count bigint)
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not exists (
     select 1 from public.profiles
@@ -385,7 +385,7 @@ begin
   where transaction_date >= p_month_start
     and transaction_date < (p_month_start + interval '1 month')::date;
 end;
-$;
+$$;
 
 grant select, insert, update, delete on public.cash_accounts to authenticated;
 grant select, insert, update, delete on public.cash_transactions to authenticated;
