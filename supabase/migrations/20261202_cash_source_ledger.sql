@@ -195,7 +195,7 @@ declare
   v_account_id uuid;
   v_amount numeric(14,2);
 begin
-  if new.order_status = 'completed' and old.order_status is distinct from 'completed' then
+  if new.order_status = 'completed' and (tg_op = 'INSERT' or old.order_status is distinct from 'completed') then
     select id into v_account_id from public.cash_accounts where code = 'business' and is_active limit 1;
     v_amount := coalesce(new.net_amount, new.total_amount, 0);
     if v_account_id is not null and v_amount > 0 then
@@ -212,7 +212,7 @@ $$;
 
 drop trigger if exists trg_capture_completed_sale_cash on public.orders;
 create trigger trg_capture_completed_sale_cash
-after update of order_status on public.orders
+after insert or update of order_status on public.orders
 for each row execute function public.capture_completed_sale_cash();
 
 create or replace function public.capture_paid_payroll_cash()
@@ -315,7 +315,43 @@ begin
 end;
 $;
 
+create or replace function public.get_cash_account_balances()
+returns table (
+  id uuid,
+  code text,
+  name text,
+  opening_balance numeric,
+  opening_balance_date date,
+  current_balance numeric,
+  transaction_count bigint
+)
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not exists (
+    select 1 from public.profiles
+    where profiles.id = auth.uid() and profiles.role = 'owner' and profiles.is_active = true
+  ) then
+    raise exception 'Hanya Owner aktif yang dapat melihat saldo kas.';
+  end if;
+  return query
+  select a.id, a.code, a.name, a.opening_balance, a.opening_balance_date,
+    a.opening_balance + coalesce(sum(
+      case when t.transaction_type in ('income','transfer_in') then t.amount else -t.amount end
+    ),0) as current_balance,
+    count(t.id) as transaction_count
+  from public.cash_accounts a
+  left join public.cash_transactions t
+    on t.account_id = a.id and t.transaction_date >= a.opening_balance_date
+  where a.is_active = true
+  group by a.id, a.code, a.name, a.opening_balance, a.opening_balance_date
+  order by a.code;
+end;
+$;
+
 grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
-grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated;\ngrant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated;\ngrant execute on function public.set_cash_account_opening_balance(uuid,numeric,date) to authenticated;
+grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated;\ngrant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated;\ngrant execute on function public.set_cash_account_opening_balance(uuid,numeric,date) to authenticated;\ngrant execute on function public.get_cash_account_balances() to authenticated;
 
 commit;
