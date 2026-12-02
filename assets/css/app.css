@@ -1456,3 +1456,5 @@ body.product-editor-open{overflow:hidden}
 @media(max-width:760px){.achievement-panel{padding:17px}.achievement-grid{grid-template-columns:1fr;gap:10px}.achievement-card{padding:15px;gap:15px}.achievement-ring-wrap{width:94px;height:94px}.achievement-ring{width:92px;height:92px}.achievement-ring:before{inset:7px}.achievement-ring-center strong{font-size:20px}.achievement-value{font-size:21px}.achievement-heading h2{font-size:17px}}
 @media(max-width:380px){.achievement-card{gap:11px;padding:12px}.achievement-ring-wrap{width:82px;height:82px}.achievement-ring{width:80px;height:80px}.achievement-value{font-size:18px}.achievement-info>small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.achievement-ring,.achievement-track span{transition:none!important}}
+
+@property --progress{syntax:'<angle>';inherits:false;initial-value:0deg}
