@@ -827,7 +827,7 @@ async function openPayrollDetail(periodId){
   await supabaseClient.from("payroll_periods").update({total_amount:sum}).eq("id",periodId);notify("Komponen gaji diperbarui.");openPayrollDetail(periodId);
  });
  host.querySelectorAll("[data-pay-item]").forEach(btn=>btn.onclick=async()=>{
-  const {data:cashAccounts,error:cashAccountError}=await supabaseClient.from("cash_accounts").select("id,code,name").eq("is_active",true).order("code");
+  const {data:cashAccounts,error:cashAccountError}=await supabaseClient.from("cash_accounts").select("id,code,name").eq("is_active",true).eq("opening_balance_set",true).order("code");
   if(cashAccountError||!cashAccounts?.length){notify("Pelacakan sumber dana belum aktif. Jalankan migrasi database sebelum mencatat pembayaran gaji.");return;}
   const method=prompt("Metode pembayaran: ketik cash untuk Tunai atau transfer untuk Transfer","transfer");
   if(!method)return;const normalized=method.trim().toLowerCase();if(!["cash","transfer"].includes(normalized)){notify("Metode harus cash atau transfer.");return;}
