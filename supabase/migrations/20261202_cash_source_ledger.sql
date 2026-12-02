@@ -226,14 +226,20 @@ declare
   v_account_id uuid;
 begin
   if new.paid_at is not null and old.paid_at is null then
-    select coalesce(new.payment_account_id, id) into v_account_id
-    from public.cash_accounts
-    where code = 'business' and is_active and opening_balance_set
-    limit 1;
     if new.payment_account_id is not null then
-      v_account_id := new.payment_account_id;
+      select id into v_account_id
+      from public.cash_accounts
+      where id = new.payment_account_id and is_active and opening_balance_set;
+    else
+      select id into v_account_id
+      from public.cash_accounts
+      where code = 'business' and is_active and opening_balance_set
+      limit 1;
     end if;
-    if v_account_id is not null and coalesce(new.net_amount,0) > 0 then
+    if v_account_id is null then
+      raise exception 'Atur saldo awal sumber dana payroll terlebih dahulu di menu Finance.';
+    end if;
+    if coalesce(new.net_amount,0) > 0 then
       insert into public.cash_transactions
         (account_id, transaction_date, transaction_type, amount, category, description, payment_method, source_type, source_id)
       values
