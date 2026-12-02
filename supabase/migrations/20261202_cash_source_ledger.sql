@@ -51,25 +51,19 @@ alter table public.cash_accounts enable row level security;
 alter table public.cash_transactions enable row level security;
 
 drop policy if exists "Owner manages cash accounts" on public.cash_accounts;
-create policy "Owner manages cash accounts" on public.cash_accounts
-for all to authenticated
+drop policy if exists "Owner reads cash accounts" on public.cash_accounts;
+create policy "Owner reads cash accounts" on public.cash_accounts
+for select to authenticated
 using (exists (
-  select 1 from public.profiles p
-  where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
-))
-with check (exists (
   select 1 from public.profiles p
   where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
 ));
 
 drop policy if exists "Owner manages cash transactions" on public.cash_transactions;
-create policy "Owner manages cash transactions" on public.cash_transactions
-for all to authenticated
+drop policy if exists "Owner reads cash transactions" on public.cash_transactions;
+create policy "Owner reads cash transactions" on public.cash_transactions
+for select to authenticated
 using (exists (
-  select 1 from public.profiles p
-  where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
-))
-with check (exists (
   select 1 from public.profiles p
   where p.id = auth.uid() and p.role = 'owner' and p.is_active = true
 ));
@@ -387,8 +381,8 @@ begin
 end;
 $$;
 
-grant select, insert, update, delete on public.cash_accounts to authenticated;
-grant select, insert, update, delete on public.cash_transactions to authenticated;
+grant select on public.cash_accounts to authenticated;
+grant select on public.cash_transactions to authenticated;
 grant execute on function public.record_expense_with_cash(date,uuid,numeric,text,text,text,uuid) to authenticated;
 grant execute on function public.transfer_cash_between_accounts(uuid,uuid,numeric,date,text) to authenticated; 
 grant execute on function public.record_cash_income(uuid,date,numeric,text,text) to authenticated; 
