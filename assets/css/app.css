@@ -1347,3 +1347,21 @@ body.product-editor-open{overflow:hidden}
  .product-editor-overlay .editor-heading h2{font-size:20px}
  .product-editor-overlay .editor-actions{position:sticky;bottom:-18px;padding:12px 0 2px;background:#fff}
 }
+
+
+/* Monthly financial summary on Overview */
+.monthly-finance-panel{margin:0 0 17px;padding:22px}
+.monthly-finance-panel .panel-heading{align-items:center}
+.monthly-finance-tag{flex-shrink:0;padding:7px 10px;border-radius:8px;background:#edf5ec;color:#52765a;font-size:10px;font-weight:700}
+.monthly-finance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.monthly-finance-card{min-width:0;padding:17px;border:1px solid #e7eee5;border-radius:13px;display:flex;flex-direction:column;gap:8px}
+.monthly-finance-card>span{font-size:11px;font-weight:700;color:#657568}
+.monthly-finance-card>strong{font:800 clamp(17px,1.7vw,23px) Manrope,sans-serif;letter-spacing:-.7px;overflow-wrap:anywhere;color:#263c2c}
+.monthly-finance-card>small{font-size:10px;line-height:1.5;color:#819087}
+.monthly-finance-card.income{background:#edf7ed;border-color:#e0eee0}
+.monthly-finance-card.expense{background:#fff0f0;border-color:#f5e3e3}
+.monthly-finance-card.payroll{background:#fff6df;border-color:#f3ebd4}
+.monthly-finance-card.remainder{background:#edf2fc;border-color:#e2e9f7}
+.monthly-finance-footnote{margin-top:14px;padding:11px 13px;border-radius:9px;background:#f8faf7;color:#7b897d;font-size:10px;line-height:1.6}
+@media(max-width:1050px){.monthly-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.monthly-finance-panel{padding:16px}.monthly-finance-panel .panel-heading{align-items:flex-start}.monthly-finance-tag{font-size:9px;padding:6px 8px}.monthly-finance-grid{gap:9px}.monthly-finance-card{padding:13px;border-radius:11px}.monthly-finance-card>strong{font-size:17px}.monthly-finance-card>small{font-size:9px}}
