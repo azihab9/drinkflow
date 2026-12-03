@@ -506,7 +506,7 @@ function renderPOS(){
   const unavailable=price===null;
   const sku=String(p.sku||"").toUpperCase();const cell=Math.max(0,Math.min(11,Number(sku.match(/(\d+)$/)?.[1]||1)-1));const col=cell%4,row=Math.floor(cell/4);const position=(col/3*100)+"% "+(row/2*100)+"%";return '<button class="pos-product '+(unavailable?'unavailable':'')+'" data-add-cart="'+p.id+'" '+(unavailable?'disabled':'')+'><span class="pos-product-thumb" style="background-position:'+position+'" role="img" aria-label="'+escapeHtml(p.name)+'"></span><span class="pos-product-info"><span class="pos-product-name">'+escapeHtml(p.name)+'</span><small>'+escapeHtml(p.sku)+'</small><strong>'+(unavailable?'Harga belum diatur':money(price))+'</strong></span></button>';
  }).join("");
- page.innerHTML='<div class="welcome-row pos-welcome"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Point of Sale</h1><p>Pilih channel, tambahkan menu, lalu catat transaksi.</p></div></div><div class="pos-layout"><section class="panel pos-menu-panel"><div class="pos-toolbar"><div><h2>Pilih channel penjualan</h2><p>Harga mengikuti channel yang dipilih.</p></div><select id="posChannel" class="pos-select">'+channelOptions+'</select></div><div class="pos-products-grid">'+(productCards||'<p>Belum ada produk aktif.</p>')+'</div></section><aside class="panel pos-cart-panel" id="posCartPanel"><div class="panel-heading"><div><h2>Pesanan</h2><p id="cartCount">0 item</p></div><div class="pos-cart-heading-actions"><button class="text-button" id="clearCart">Kosongkan</button><button class="pos-cart-close" id="closeCartSheet" aria-label="Tutup pesanan">×</button></div></div><div id="cartItems" class="cart-items"><div class="cart-empty">Pilih minuman untuk memulai pesanan</div></div><div class="cart-summary" id="cartSummary"></div><label class="payment-label">Metode pembayaran<select id="paymentMethod" class="pos-select"><option value="cash">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label><label class="payment-label">Catatan (opsional)<textarea id="saleNotes" rows="2" placeholder="Catatan pesanan"></textarea></label><button class="primary-button checkout-button" id="checkoutButton" disabled>Simpan transaksi</button><p class="pos-footnote">Transaksi akan tersimpan ke database setelah tombol ditekan.</p></aside></div><div class="pos-cart-backdrop" id="posCartBackdrop"></div><div class="pos-mobile-cartbar" id="posMobileCartbar"><div class="pos-mobile-cart-info"><span class="pos-mobile-cart-count" id="mobileCartCount">0</span><span><b>Pesanan</b><small id="mobileCartTotal">Belum ada item</small></span></div><button type="button" id="openCartSheet">Lihat pesanan <span>→</span></button></div>';
+ page.innerHTML='<div class="welcome-row pos-welcome"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Point of Sale</h1><p>Pilih channel, tambahkan menu, lalu catat transaksi.</p></div></div><div class="pos-layout"><section class="panel pos-menu-panel"><div class="pos-toolbar"><div><h2>Pilih channel penjualan</h2><p>Harga mengikuti channel yang dipilih.</p></div><select id="posChannel" class="pos-select">'+channelOptions+'</select></div><div class="pos-products-grid">'+(productCards||'<p>Belum ada produk aktif.</p>')+'</div></section><aside class="panel pos-cart-panel" id="posCartPanel"><div class="panel-heading"><div><h2>Pesanan</h2><p id="cartCount">0 item</p></div><div class="pos-cart-heading-actions"><button class="text-button" id="clearCart">Kosongkan</button><button class="pos-cart-close" id="closeCartSheet" aria-label="Tutup pesanan">×</button></div></div><div id="cartItems" class="cart-items"><div class="cart-empty">Pilih minuman untuk memulai pesanan</div></div><div class="cart-summary" id="cartSummary"></div><label class="payment-label">Metode pembayaran<select id="paymentMethod" class="pos-select"><option value="cash">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label><label class="payment-label">Catatan (opsional)<textarea id="saleNotes" rows="2" placeholder="Catatan pesanan"></textarea></label><button class="primary-button checkout-button" id="checkoutButton" disabled>Konfirmasi pesanan &amp; pembayaran</button><p class="pos-footnote">Pastikan pembayaran sudah diterima sebelum menekan tombol konfirmasi. Pesanan langsung tercatat Selesai dan Lunas.</p></aside></div><div class="pos-cart-backdrop" id="posCartBackdrop"></div><div class="pos-mobile-cartbar" id="posMobileCartbar"><div class="pos-mobile-cart-info"><span class="pos-mobile-cart-count" id="mobileCartCount">0</span><span><b>Pesanan</b><small id="mobileCartTotal">Belum ada item</small></span></div><button type="button" id="openCartSheet">Lihat pesanan <span>→</span></button></div>';
  if(window.matchMedia("(max-width: 760px)").matches){
   document.body.append(document.querySelector("#posCartPanel"),document.querySelector("#posCartBackdrop"),document.querySelector("#posMobileCartbar"));
  }
@@ -560,13 +560,23 @@ function toggleCartSheet(open){
 function changeQty(id,delta){const item=posState.cart.find(x=>x.product.id===id);if(!item)return;item.quantity+=delta;if(item.quantity<=0)posState.cart=posState.cart.filter(x=>x.product.id!==id);renderCart();}
 async function submitSale(){
  if(!posState.cart.length)return;
- const button=document.querySelector("#checkoutButton");button.disabled=true;button.textContent="Menyimpan...";
+ const button=document.querySelector("#checkoutButton");button.disabled=true;button.textContent="Menyimpan pesanan...";
  try{
   const payload={p_channel_code:posState.channel.code,p_payment_method:document.querySelector("#paymentMethod").value,p_items:posState.cart.map(x=>({product_id:x.product.id,quantity:x.quantity})),p_notes:document.querySelector("#saleNotes").value.trim()||null};
-  const {data,error}=await supabaseClient.rpc("create_sale",payload);
-  if(error)throw error;
-  posState.cart=[];notify("Pesanan tersimpan. Struk siap dicetak atau dibagikan.");await loadOrders(true);
- }catch(error){notify("Transaksi gagal: "+error.message);button.disabled=false;button.textContent="Simpan transaksi";}
+  const {data:created,error:createError}=await supabaseClient.rpc("create_sale",payload);
+  if(createError)throw createError;
+  const orderId=typeof created==="string"?created:(created?.order_id||created?.id||created?.sale_id);
+  posState.cart=[];
+  if(!orderId){notify("Pesanan tersimpan, tetapi ID transaksi tidak diterima. Periksa Orders untuk memastikan statusnya.");await loadOrders(true);return;}
+  button.textContent="Mengonfirmasi pembayaran...";
+  const {data:confirmed,error:confirmError}=await supabaseClient.rpc("confirm_sale_payment",{p_order_id:orderId});
+  if(confirmError||!confirmed?.success){
+   notify("Pesanan tersimpan, tetapi konfirmasi pembayaran belum berhasil. Periksa Orders sebelum mencoba lagi.");
+   await loadOrders(true);return;
+  }
+  notify("Pesanan berhasil dikonfirmasi. Status Selesai dan Lunas.");
+  await loadOrders(true);
+ }catch(error){notify("Transaksi gagal: "+error.message);button.disabled=false;button.textContent="Konfirmasi pesanan & pembayaran";}
 }
 
 async function loadOrders(openLatestReceipt=false){
@@ -596,7 +606,7 @@ async function loadOrders(openLatestReceipt=false){
   const labels={pending:"Menunggu pembayaran",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"};
   const date=o.created_at?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(o.created_at)):"—";
   const payment={cash:"Tunai",qris:"QRIS",transfer:"Transfer"}[o.payment_method]||o.payment_method||"—";
-  return '<article class="order-card"><div class="order-card-top"><div><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(channelMap.get(o.channel_id)||"Channel")+' · '+date+'</small></div><span class="order-status '+escapeHtml(o.order_status)+'">'+escapeHtml(labels[o.order_status]||o.order_status)+'</span></div><div class="order-items">'+(lines||"<small>Detail item tidak tersedia.</small>")+'</div><div class="order-totals"><span>Total <b>'+money(o.total_amount)+'</b></span><span>Komisi <b>'+money(o.platform_fee)+'</b></span><span>Estimasi diterima <b>'+money(o.net_amount)+'</b></span></div><div class="order-card-bottom"><small>Pembayaran: '+escapeHtml(payment)+'</small><button type="button" class="secondary-button receipt-button" data-view-receipt="'+o.id+'">Lihat struk</button>'+(o.order_status==="pending"&&currentRole==="owner"?'<button class="primary-button confirm-payment" data-confirm-order="'+o.id+'">Konfirmasi pembayaran</button><button type="button" class="secondary-button cancel-order-button" data-cancel-order="'+o.id+'">Batalkan</button>':(o.order_status==="pending"&&currentRole!=="owner"?'<small class="muted">Menunggu konfirmasi Owner</small>':''))+'</div>'+(o.notes?'<p class="order-notes">Catatan: '+escapeHtml(o.notes)+'</p>':'')+'</article>';
+  return '<article class="order-card"><div class="order-card-top"><div><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(channelMap.get(o.channel_id)||"Channel")+' · '+date+'</small></div><span class="order-status '+escapeHtml(o.order_status)+'">'+escapeHtml(labels[o.order_status]||o.order_status)+'</span></div><div class="order-items">'+(lines||"<small>Detail item tidak tersedia.</small>")+'</div><div class="order-totals"><span>Total <b>'+money(o.total_amount)+'</b></span><span>Komisi <b>'+money(o.platform_fee)+'</b></span><span>Estimasi diterima <b>'+money(o.net_amount)+'</b></span></div><div class="order-card-bottom"><small>Pembayaran: '+escapeHtml(payment)+'</small><button type="button" class="secondary-button receipt-button" data-view-receipt="'+o.id+'">Lihat struk</button>'+(o.order_status==="pending"&&currentRole==="owner"?'<button class="primary-button confirm-payment" data-confirm-order="'+o.id+'">Konfirmasi pembayaran</button>':'')+(["pending","completed"].includes(o.order_status)?'<button type="button" class="secondary-button cancel-order-button" data-cancel-order="'+o.id+'">Batalkan pesanan</button>':'')+'</div>'+(o.notes?'<p class="order-notes">Catatan: '+escapeHtml(o.notes)+'</p>':'')+'</article>';
  }).join("");
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Orders</h1><p>Kelola transaksi dan konfirmasi pembayaran.</p></div><button class="secondary-button" id="refreshOrders">↻ Refresh</button></div>'+dfDateFilterMarkup("orders")+'<div class="order-summary"><div class="order-summary-card"><small>Total transaksi terbaru</small><strong>'+orders.length+'</strong></div><div class="order-summary-card"><small>Menunggu konfirmasi</small><strong>'+pending+'</strong></div><div class="order-summary-card"><small>Selesai</small><strong>'+orders.filter(o=>o.order_status==="completed").length+'</strong></div></div><div class="orders-list">'+(rows||'<div class="panel order-empty">Belum ada transaksi. Buat pesanan pertama dari Point of Sale.</div>')+'</div>';
  document.querySelector("#refreshOrders").addEventListener("click",loadOrders);
@@ -665,14 +675,18 @@ function showOrderReceipt(orderId,orders,itemMap,channelMap){
  };
 }
 async function cancelOrder(orderId,button){
- if(!window.confirm("Batalkan pesanan ini? Pesanan yang dibatalkan tidak dapat dikonfirmasi kembali."))return;
+ const reasonInput=window.prompt("Alasan pembatalan (wajib):","Salah pesanan");
+ if(reasonInput===null)return;
+ const reason=reasonInput.trim();
+ if(!reason){notify("Alasan pembatalan wajib diisi.");return;}
+ if(!window.confirm("Batalkan pesanan ini? Status akan menjadi Dibatalkan dan riwayatnya tetap tersimpan."))return;
  button.disabled=true;button.textContent="Membatalkan...";
  try{
-  const {data,error}=await supabaseClient.rpc("cancel_sale_order",{p_order_id:orderId});
+  const {data,error}=await supabaseClient.rpc("cancel_sale_order",{p_order_id:orderId,p_reason:reason});
   if(error)throw error;
   if(!data?.success)throw new Error("Pembatalan tidak berhasil.");
-  notify("Pesanan berhasil dibatalkan.");await loadOrders();
- }catch(error){notify("Gagal membatalkan pesanan: "+error.message);button.disabled=false;button.textContent="Batalkan";}
+  notify("Pesanan berhasil dibatalkan. Riwayat pembatalan tersimpan.");await loadOrders();
+ }catch(error){notify("Gagal membatalkan pesanan: "+error.message);button.disabled=false;button.textContent="Batalkan pesanan";}
 }
 
 async function confirmPayment(orderId,button){
