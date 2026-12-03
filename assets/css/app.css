@@ -2101,3 +2101,9 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
 /* Order creator attribution */
 .order-creator{display:block;margin-top:5px;color:var(--muted,#7b8494);font-size:12px;line-height:1.4}
 .order-creator b{color:var(--text,#202633);font-weight:650}
+
+/* Shared custom dialog controls */
+.df-dialog select,.df-dialog input[type="text"]{display:block;width:100%;min-height:43px;margin:0 0 12px;padding:10px 12px;border:1px solid #dfe8dc;border-radius:11px;outline:none;background:#fff;color:#2c4030;font:12px "DM Sans",sans-serif;transition:border-color .18s,box-shadow .18s}
+.df-dialog select:focus,.df-dialog input[type="text"]:focus{border-color:#8db795;box-shadow:0 0 0 3px rgba(110,158,117,.13)}
+.df-dialog .df-dialog-hint:empty{display:none}
+.df-dialog-primary{background:linear-gradient(135deg,#8fbe98,#70a77a);color:#fff;box-shadow:0 7px 16px rgba(89,145,98,.16)}
