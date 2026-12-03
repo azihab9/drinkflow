@@ -15,6 +15,7 @@ if(dateLabel)dateLabel.textContent=new Intl.DateTimeFormat("id-ID",{weekday:"sho
 document.querySelector("#year").textContent=new Date().getFullYear();
 function showApp(profile,user){
  currentRole=profile?.role||'cashier';
+ document.body.dataset.role=currentRole;
  startOrderNotifications();
  authGate.hidden=true;appShell.hidden=false;
  const display=profile?.full_name||user.email?.split("@")[0]||"User";
@@ -22,12 +23,13 @@ function showApp(profile,user){
  document.querySelector(".user-mini small").textContent=profile?.role==="owner"?"Owner account":"Cashier account";
  document.querySelector("#topAvatar").textContent=display.slice(0,1).toUpperCase();
  document.querySelectorAll("[data-owner-only]").forEach(node=>{node.hidden=currentRole!=="owner";});
+ document.querySelectorAll("[data-expense-access]").forEach(node=>{node.hidden=!["owner","cashier"].includes(currentRole);});
  let savedView="overview";
  try{
   const candidate=sessionStorage.getItem("drinkflow:lastView");
   if(candidate&&Object.prototype.hasOwnProperty.call(labels,candidate))savedView=candidate;
  }catch(error){}
- if(currentRole!=="owner"&&!["overview","pos","orders","salesHistory"].includes(savedView))savedView="pos";
+ if(currentRole!=="owner"&&!["overview","pos","orders","salesHistory","expenses"].includes(savedView))savedView="pos";
  navigate(savedView);
 }
 async function checkSession(){
@@ -1083,7 +1085,7 @@ async function loadExpenses(){
  let categories=cats.data||[];
  const existingNames=new Set(categories.map(c=>c.name));
  const missing=ingredientCategories.filter(name=>!existingNames.has(categoryPrefix+name));
- if(missing.length){
+ if(missing.length&&currentRole==="owner"){
   const inserted=await supabaseClient.from("expense_categories").insert(missing.map(name=>({name:categoryPrefix+name,is_active:true}))).select("id,name");
   if(inserted.error){page.innerHTML='<div class="panel"><h2>Kategori bahan baku belum bisa dibuat</h2><p>'+escapeHtml(inserted.error.message)+'</p><p>Data pengeluaran lama tetap aman.</p><button class="secondary-button" id="retryExpenses">Coba lagi</button></div>';page.querySelector("#retryExpenses").onclick=loadExpenses;return;}
   categories=categories.concat(inserted.data||[]);
@@ -1268,7 +1270,7 @@ async function openPayrollDetail(periodId){
 
 
 function navigate(view){
- const cashierAllowedViews=["overview","pos","orders","salesHistory"];
+ const cashierAllowedViews=["overview","pos","orders","salesHistory","expenses"];
  if(currentRole!=="owner"&&!cashierAllowedViews.includes(view)){notify("Menu ini hanya tersedia untuk Owner.");return;}
  if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
