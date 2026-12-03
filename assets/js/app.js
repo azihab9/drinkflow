@@ -681,12 +681,23 @@ function showOrderReceipt(orderId,orders,itemMap,channelMap){
   catch(error){if(error.name!=="AbortError")notify("Tidak dapat membagikan struk: "+error.message);}
  };
 }
+function showCancelOrderDialog(){
+ return new Promise(resolve=>{
+  const host=document.createElement("div");host.className="df-dialog-backdrop";
+  host.innerHTML='<section class="df-dialog" role="dialog" aria-modal="true" aria-labelledby="cancelDialogTitle"><div class="df-dialog-icon">!</div><div class="df-dialog-eyebrow">KONFIRMASI PEMBATALAN</div><h2 id="cancelDialogTitle">Batalkan pesanan?</h2><p>Status pesanan akan berubah menjadi <b>Dibatalkan</b>. Riwayat transaksi tetap tersimpan.</p><label for="cancelOrderReason">Alasan pembatalan <span>*</span></label><textarea id="cancelOrderReason" rows="3" maxlength="300" placeholder="Contoh: Salah input pesanan..." required></textarea><small class="df-dialog-hint">Alasan ini akan disimpan dalam riwayat pembatalan.</small><div class="df-dialog-actions"><button type="button" class="df-dialog-secondary" data-dialog-cancel>Batal</button><button type="button" class="df-dialog-danger" data-dialog-confirm>Ya, batalkan</button></div></section>';
+  document.body.appendChild(host);const input=host.querySelector("#cancelOrderReason"),confirmButton=host.querySelector("[data-dialog-confirm]");
+  const finish=value=>{host.remove();document.removeEventListener("keydown",onKey);resolve(value);};
+  const onKey=e=>{if(e.key==="Escape")finish(null);if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();confirmButton.click();}};
+  host.addEventListener("click",e=>{if(e.target===host)finish(null);});
+  host.querySelector("[data-dialog-cancel]").onclick=()=>finish(null);
+  confirmButton.onclick=()=>{const reason=input.value.trim();if(!reason){input.setCustomValidity("Isi alasan pembatalan terlebih dahulu.");input.reportValidity();return;}finish(reason);};
+  input.addEventListener("input",()=>input.setCustomValidity(""));
+  document.addEventListener("keydown",onKey);input.focus();
+ });
+}
 async function cancelOrder(orderId,button){
- const reasonInput=window.prompt("Alasan pembatalan (wajib):","Salah pesanan");
- if(reasonInput===null)return;
- const reason=reasonInput.trim();
- if(!reason){notify("Alasan pembatalan wajib diisi.");return;}
- if(!window.confirm("Batalkan pesanan ini? Status akan menjadi Dibatalkan dan riwayatnya tetap tersimpan."))return;
+ const reason=await showCancelOrderDialog();
+ if(reason===null)return;
  button.disabled=true;button.textContent="Membatalkan...";
  try{
   const {data,error}=await supabaseClient.rpc("cancel_sale_order",{p_order_id:orderId,p_reason:reason});
