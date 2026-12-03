@@ -2287,3 +2287,7 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
     page-break-inside: avoid !important;
   }
 }
+
+
+/* Keep authentication and application shells mutually exclusive on mobile. */
+#appShell.app-shell[hidden],#authGate.auth-gate[hidden]{display:none!important}
