@@ -2110,3 +2110,180 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
 
 /* Cashier can review expenses but cannot delete records. */
 body[data-role="cashier"] [data-delete-expense]{display:none!important}
+
+
+/* Thermal receipt print correction — 58 mm Bluetooth printer */
+@media print {
+  @page {
+    size: 58mm auto;
+    margin: 0;
+  }
+
+  html, body {
+    width: 58mm !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  body.printing-receipt * {
+    visibility: hidden !important;
+  }
+
+  body.printing-receipt #receiptModal,
+  body.printing-receipt #receiptModal * {
+    visibility: visible !important;
+  }
+
+  body.printing-receipt #receiptModal {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    display: block !important;
+    width: 58mm !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body.printing-receipt .receipt-modal {
+    display: block !important;
+    width: 58mm !important;
+    max-width: 58mm !important;
+    min-width: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  body.printing-receipt .receipt-actions {
+    display: none !important;
+  }
+
+  body.printing-receipt .receipt-paper {
+    display: block !important;
+    width: 58mm !important;
+    max-width: 58mm !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #000 !important;
+    background: #fff !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    overflow: visible !important;
+  }
+
+  body.printing-receipt .receipt-brand {
+    margin-bottom: 8px !important;
+    gap: 2px !important;
+  }
+
+  body.printing-receipt .receipt-mark {
+    width: 26px !important;
+    height: 26px !important;
+    font-size: 16px !important;
+    border-radius: 7px !important;
+  }
+
+  body.printing-receipt .receipt-brand h2 {
+    font-size: 18px !important;
+  }
+
+  body.printing-receipt .receipt-brand small {
+    font-size: 8px !important;
+    letter-spacing: 1px !important;
+  }
+
+  body.printing-receipt .receipt-brand > b {
+    margin-top: 6px !important;
+    font-size: 9px !important;
+    letter-spacing: 1px !important;
+  }
+
+  body.printing-receipt .receipt-rule {
+    margin: 8px 0 !important;
+  }
+
+  body.printing-receipt .receipt-meta {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    margin: 4px 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-receipt .receipt-meta span {
+    flex: 0 0 37% !important;
+    color: #333 !important;
+  }
+
+  body.printing-receipt .receipt-meta b {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    text-align: right !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  body.printing-receipt .receipt-items {
+    display: grid !important;
+    gap: 7px !important;
+  }
+
+  body.printing-receipt .receipt-item {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-receipt .receipt-item > div {
+    min-width: 0 !important;
+    gap: 1px !important;
+  }
+
+  body.printing-receipt .receipt-item > strong {
+    white-space: nowrap !important;
+    font-size: 10px !important;
+  }
+
+  body.printing-receipt .receipt-total {
+    margin: 9px 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-receipt .receipt-total strong {
+    font-size: 16px !important;
+  }
+
+  body.printing-receipt .receipt-note {
+    margin-top: 7px !important;
+    padding: 6px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-receipt .receipt-thanks {
+    padding: 4px 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
