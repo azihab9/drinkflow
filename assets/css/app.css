@@ -2107,3 +2107,6 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
 .df-dialog select:focus,.df-dialog input[type="text"]:focus{border-color:#8db795;box-shadow:0 0 0 3px rgba(110,158,117,.13)}
 .df-dialog .df-dialog-hint:empty{display:none}
 .df-dialog-primary{background:linear-gradient(135deg,#8fbe98,#70a77a);color:#fff;box-shadow:0 7px 16px rgba(89,145,98,.16)}
+
+/* Cashier can review expenses but cannot delete records. */
+body[data-role="cashier"] [data-delete-expense]{display:none!important}
