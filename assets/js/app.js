@@ -695,6 +695,37 @@ function showOrderReceipt(orderId,orders,itemMap,channelMap,creatorMap=new Map()
   catch(error){if(error.name!=="AbortError")notify("Tidak dapat membagikan struk: "+error.message);}
  };
 }
+function dfConfirm({title,message,confirmText="Ya, lanjutkan",danger=false}={}){
+ return new Promise(resolve=>{
+  const host=document.createElement("div");host.className="df-dialog-backdrop";
+  const panel=document.createElement("section");panel.className="df-dialog";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+  panel.innerHTML='<div class="df-dialog-icon">'+(danger?"!":"✓")+'</div><div class="df-dialog-eyebrow">DRINKFLOW · KONFIRMASI</div><h2></h2><p></p><div class="df-dialog-actions"><button type="button" class="df-dialog-secondary" data-cancel>Batal</button><button type="button" class="df-dialog-danger" data-confirm></button></div>';
+  panel.querySelector("h2").textContent=title||"Konfirmasi tindakan";panel.querySelector("p").textContent=message||"Lanjutkan tindakan ini?";panel.querySelector("[data-confirm]").textContent=confirmText;
+  host.appendChild(panel);document.body.appendChild(host);
+  const finish=value=>{host.remove();document.removeEventListener("keydown",onKey);resolve(value);};
+  const onKey=e=>{if(e.key==="Escape")finish(false);if(e.key==="Enter")finish(true);};
+  host.addEventListener("click",e=>{if(e.target===host)finish(false);});
+  panel.querySelector("[data-cancel]").onclick=()=>finish(false);panel.querySelector("[data-confirm]").onclick=()=>finish(true);
+  document.addEventListener("keydown",onKey);panel.querySelector("[data-confirm]").focus();
+ });
+}
+function dfPayrollPaymentDialog(accounts,defaultAccountIndex){
+ return new Promise(resolve=>{
+  const host=document.createElement("div");host.className="df-dialog-backdrop";
+  const panel=document.createElement("section");panel.className="df-dialog";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+  panel.innerHTML='<div class="df-dialog-icon">↗</div><div class="df-dialog-eyebrow">PAYROLL · PEMBAYARAN</div><h2>Catat pembayaran gaji</h2><p>Periksa metode dan sumber dana sebelum menandai gaji sebagai dibayar.</p><label for="dfPayMethod">Metode pembayaran</label><select id="dfPayMethod"><option value="transfer">Transfer</option><option value="cash">Tunai</option></select><label for="dfPayAccount" style="margin-top:14px">Sumber dana</label><select id="dfPayAccount"></select><label for="dfPayReference" style="margin-top:14px">Catatan / referensi (opsional)</label><input id="dfPayReference" type="text" maxlength="120" placeholder="Nomor referensi atau catatan"><small class="df-dialog-hint" data-error role="alert"></small><div class="df-dialog-actions"><button type="button" class="df-dialog-secondary" data-cancel>Batal</button><button type="button" class="df-dialog-danger" data-confirm>Tandai sudah dibayar</button></div>';
+  const accountSelect=panel.querySelector("#dfPayAccount");
+  accounts.forEach((account,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=account.name;accountSelect.appendChild(option);});
+  accountSelect.value=String(defaultAccountIndex);
+  host.appendChild(panel);document.body.appendChild(host);
+  const finish=value=>{host.remove();document.removeEventListener("keydown",onKey);resolve(value);};
+  const onKey=e=>{if(e.key==="Escape")finish(null);if(e.key==="Enter"&&e.target.tagName!=="TEXTAREA"){e.preventDefault();panel.querySelector("[data-confirm]").click();}};
+  host.addEventListener("click",e=>{if(e.target===host)finish(null);});
+  panel.querySelector("[data-cancel]").onclick=()=>finish(null);
+  panel.querySelector("[data-confirm]").onclick=()=>{const selected=accounts[Number(accountSelect.value)];if(!selected){panel.querySelector("[data-error]").textContent="Pilih sumber dana yang valid.";return;}finish({method:panel.querySelector("#dfPayMethod").value,account:selected,reference:panel.querySelector("#dfPayReference").value.trim()||null});};
+  document.addEventListener("keydown",onKey);panel.querySelector("#dfPayMethod").focus();
+ });
+}
 function showCancelOrderDialog(){
  return new Promise(resolve=>{
   const host=document.createElement("div");host.className="df-dialog-backdrop";
@@ -704,8 +735,9 @@ function showCancelOrderDialog(){
   const onKey=e=>{if(e.key==="Escape")finish(null);if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();confirmButton.click();}};
   host.addEventListener("click",e=>{if(e.target===host)finish(null);});
   host.querySelector("[data-dialog-cancel]").onclick=()=>finish(null);
-  confirmButton.onclick=()=>{const reason=input.value.trim();if(!reason){input.setCustomValidity("Isi alasan pembatalan terlebih dahulu.");input.reportValidity();return;}finish(reason);};
-  input.addEventListener("input",()=>input.setCustomValidity(""));
+  const hint=host.querySelector(".df-dialog-hint");
+  confirmButton.onclick=()=>{const reason=input.value.trim();if(!reason){hint.textContent="Isi alasan pembatalan terlebih dahulu.";input.focus();return;}finish(reason);};
+  input.addEventListener("input",()=>{hint.textContent="";});
   document.addEventListener("keydown",onKey);input.focus();
  });
 }
@@ -722,7 +754,7 @@ async function cancelOrder(orderId,button){
 }
 
 async function confirmPayment(orderId,button){
- if(!window.confirm("Pastikan pembayaran sudah benar-benar diterima. Konfirmasi transaksi ini?"))return;
+ if(!await dfConfirm({title:"Konfirmasi pembayaran?",message:"Pastikan pembayaran benar-benar sudah diterima sebelum transaksi diselesaikan.",confirmText:"Ya, konfirmasi"}))return;
  button.disabled=true;button.textContent="Mengonfirmasi...";
  try{
   const {data,error}=await supabaseClient.rpc("confirm_sale_payment",{p_order_id:orderId});
@@ -805,7 +837,7 @@ function openPurchaseEditor(ingredients,suppliers,accounts){
  document.querySelector("#purchaseForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=document.querySelector("#savePurchase"),message=document.querySelector("#purchaseMessage");const items=[...rows.querySelectorAll(".purchase-line-input")].map(r=>{const select=r.querySelector(".purchase-ingredient"),pkg=r.querySelector(".purchase-package"),ingredient=ingredients.find(x=>x.id===select.value),factor=Number(pkg.selectedOptions[0]?.dataset.factor),quantity=Number(r.querySelector(".purchase-quantity").value),cost=Number(r.querySelector(".purchase-cost").value);return {ingredient_id:select.value,unit:ingredient?.unit,purchase_quantity:quantity,purchase_unit:pkg.value,conversion_factor:factor,purchase_unit_cost:cost};});if(!items.length||items.some(x=>!x.ingredient_id||!Number.isFinite(x.purchase_quantity)||x.purchase_quantity<=0||!Number.isFinite(x.conversion_factor)||x.conversion_factor<=0||!Number.isFinite(x.purchase_unit_cost)||x.purchase_unit_cost<0)){message.textContent="Lengkapi bahan, kemasan, jumlah, dan harga setiap item.";return;}button.disabled=true;button.textContent="Menyimpan...";try{const fd=new FormData(form);const {data,error}=await supabaseClient.rpc("create_purchase_with_cash",{p_supplier_id:fd.get("supplier_id")||null,p_items:items,p_notes:String(fd.get("notes")||"").trim()||null,p_cash_account_id:fd.get("cash_account_id"),p_payment_method:fd.get("payment_method")});if(error)throw error;if(!data?.success)throw new Error("Draft pembelian tidak berhasil dibuat.");close();notify(data.owner_capital_contribution>0?"Pembelian dicatat. Dana pribadi berkurang dan modal pemilik bertambah.":"Pembelian dan pembayaran berhasil dicatat.");await loadPurchasing();}catch(error){message.textContent="Gagal menyimpan: "+error.message;button.disabled=false;button.textContent="Simpan draft";}};
 }
 async function receivePurchase(id,button){
- if(!window.confirm("Konfirmasi barang sudah diterima secara fisik? Stok bahan baku akan bertambah."))return;
+ if(!await dfConfirm({title:"Terima barang?",message:"Pastikan barang sudah diterima secara fisik. Setelah dikonfirmasi, stok bahan baku akan bertambah.",confirmText:"Ya, terima barang"}))return;
  button.disabled=true;button.textContent="Memproses...";
  try{const {data,error}=await supabaseClient.rpc("receive_purchase",{p_purchase_id:id});if(error)throw error;if(!data?.success)throw new Error("Penerimaan tidak berhasil.");notify("Barang diterima. Stok berhasil diperbarui.");await loadPurchasing();}catch(error){notify("Gagal menerima barang: "+error.message);button.disabled=false;button.textContent="Terima barang";}
 }
@@ -1084,7 +1116,7 @@ async function loadExpenses(){
  });
  page.querySelectorAll("[data-delete-expense]").forEach(btn=>btn.onclick=async()=>{
   if(btn.dataset.tracked==="true"){notify("Pengeluaran yang sudah masuk buku kas tidak dapat dihapus langsung. Catat transaksi koreksi agar saldo tetap akurat.");return;}
-  if(!confirm("Hapus catatan lama yang belum terhubung ke buku kas ini?"))return;
+  if(!await dfConfirm({title:"Hapus catatan pengeluaran?",message:"Catatan lama ini belum terhubung ke buku kas. Penghapusan tidak dapat dibatalkan.",confirmText:"Hapus catatan",danger:true}))return;
   btn.disabled=true;const {error}=await supabaseClient.from("expenses").delete().eq("id",btn.dataset.deleteExpense);
   if(error){notify("Gagal menghapus: "+error.message);btn.disabled=false;return;}notify("Catatan lama dihapus.");loadExpenses();
  });
@@ -1186,7 +1218,7 @@ async function loadPayroll(){
  };
  page.querySelector("#periodForm").onsubmit=async e=>{
   e.preventDefault();const month=e.currentTarget.elements.period_month.value,btn=page.querySelector("#createPayrollPeriod"),msg=page.querySelector("#periodMessage");
-  if(!confirm("Buat payroll untuk "+month+" berdasarkan gaji pokok karyawan aktif saat ini?"))return;
+  if(!await dfConfirm({title:"Buat periode payroll?",message:"Buat payroll untuk "+month+" berdasarkan gaji pokok karyawan aktif saat ini?",confirmText:"Buat payroll"}))return;
   btn.disabled=true;btn.textContent="Membuat...";
   const periodDate=month+"-01";
   const {data:period,error}=await supabaseClient.from("payroll_periods").insert({period_month:periodDate,status:"draft"}).select().single();
@@ -1221,15 +1253,10 @@ async function openPayrollDetail(periodId){
  host.querySelectorAll("[data-pay-item]").forEach(btn=>btn.onclick=async()=>{
   const {data:cashAccounts,error:cashAccountError}=await supabaseClient.from("cash_accounts").select("id,code,name").eq("is_active",true).eq("opening_balance_set",true).order("code");
   if(cashAccountError||!cashAccounts?.length){notify("Pelacakan sumber dana belum aktif. Jalankan migrasi database sebelum mencatat pembayaran gaji.");return;}
-  const method=prompt("Metode pembayaran: ketik cash untuk Tunai atau transfer untuk Transfer","transfer");
-  if(!method)return;const normalized=method.trim().toLowerCase();if(!["cash","transfer"].includes(normalized)){notify("Metode harus cash atau transfer.");return;}
-  const accountList=cashAccounts.map((x,i)=>(i+1)+". "+x.name).join("\\n");
   const businessIndex=Math.max(0,cashAccounts.findIndex(x=>x.code==="business"));
-  const accountChoice=prompt("Gaji dibayar dari sumber dana mana?\\n"+accountList+"\\nKetik nomor pilihan:",String(businessIndex+1));
-  if(!accountChoice)return;const selectedAccount=cashAccounts[Number(accountChoice)-1];
-  if(!selectedAccount){notify("Pilihan sumber dana tidak valid.");return;}
-  const reference=prompt("Catatan / referensi pembayaran (opsional):","")||null;
-  if(!confirm("Tandai gaji karyawan ini sudah dibayar dari "+selectedAccount.name+"?"))return;
+  const payment=await dfPayrollPaymentDialog(cashAccounts,businessIndex);
+  if(!payment)return;
+  const {method:normalized,account:selectedAccount,reference}=payment;
   btn.disabled=true;const {error}=await supabaseClient.from("payroll_items").update({payment_method:normalized,payment_reference:reference,payment_account_id:selectedAccount.id,paid_at:new Date().toISOString()}).eq("id",btn.dataset.payItem).is("paid_at",null);
   if(error){notify("Gagal mencatat pembayaran: "+error.message);btn.disabled=false;return;}
   const fresh=await supabaseClient.from("payroll_items").select("net_amount,paid_at").eq("period_id",periodId);
