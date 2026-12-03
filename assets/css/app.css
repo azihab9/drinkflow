@@ -2073,3 +2073,26 @@ input,select,textarea{background:#fff!important;color:#405247!important;border-c
 
 /* Keep role-restricted navigation hidden even when responsive rules force display:flex. */
 #appShell [data-owner-only][hidden]{display:none!important}
+
+
+/* DrinkFlow native-style confirmation dialog */
+.df-dialog-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(13,27,17,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:dfDialogFade .18s ease}
+.df-dialog{width:min(100%,430px);padding:27px;border:1px solid rgba(255,255,255,.85);border-radius:22px;background:linear-gradient(155deg,#fff 0%,#f8fbf6 100%);box-shadow:0 28px 90px rgba(12,35,17,.25);animation:dfDialogRise .22s cubic-bezier(.2,.8,.2,1)}
+.df-dialog-icon{display:grid;place-items:center;width:43px;height:43px;margin-bottom:17px;border-radius:14px;background:#fff0e9;color:#c65b3e;font:800 22px Manrope,sans-serif}
+.df-dialog-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.4px;color:#8b9b8c}
+.df-dialog h2{margin:7px 0 8px;color:#263a2b;font:800 22px Manrope,sans-serif;letter-spacing:-.6px}
+.df-dialog p{margin:0 0 20px;color:#718074;font-size:12px;line-height:1.7}
+.df-dialog p b{color:#b84f38}
+.df-dialog label{display:block;margin-bottom:7px;color:#3e5542;font-size:11px;font-weight:800}
+.df-dialog label span{color:#c65b3e}
+.df-dialog textarea{display:block;width:100%;min-height:86px;resize:vertical;padding:12px 13px;border:1px solid #dfe8dc;border-radius:12px;outline:none;background:#fff;color:#2c4030;font:12px "DM Sans",sans-serif;transition:border-color .18s,box-shadow .18s}
+.df-dialog textarea:focus{border-color:#8db795;box-shadow:0 0 0 3px rgba(110,158,117,.13)}
+.df-dialog-hint{display:block;margin-top:7px;color:#91a094;font-size:10px}
+.df-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:23px}
+.df-dialog-actions button{min-height:41px;padding:0 16px;border:0;border-radius:11px;font:700 11px "DM Sans",sans-serif;cursor:pointer;transition:transform .15s,filter .15s}
+.df-dialog-actions button:hover{transform:translateY(-1px);filter:brightness(.98)}
+.df-dialog-secondary{background:#edf2eb;color:#536656}
+.df-dialog-danger{background:linear-gradient(135deg,#c75e47,#ad4635);color:#fff;box-shadow:0 7px 16px rgba(177,73,53,.2)}
+@keyframes dfDialogFade{from{opacity:0}to{opacity:1}}
+@keyframes dfDialogRise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.df-dialog{padding:22px 19px;border-radius:19px}.df-dialog h2{font-size:20px}.df-dialog-actions button{flex:1}}
