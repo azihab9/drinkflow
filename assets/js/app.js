@@ -146,7 +146,14 @@ function startOrderNotifications(){
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},payload=>{
    const order=payload.new||{};
    if(order.order_status==="pending"&&!knownPendingOrderIds.has(String(order.id))){
-    knownPendingOrderIds.add(String(order.id));showNewOrderAlert(order);
+    knownPendingOrderIds.add(String(order.id));
+    // POS checkout now confirms payment immediately; only alert if still pending shortly afterward.
+    window.setTimeout(async()=>{
+     const {data:latest,error}=await supabaseClient.from("orders").select("order_status,order_number").eq("id",order.id).maybeSingle();
+     if(!error&&latest?.order_status==="pending")showNewOrderAlert({...order,...latest});
+     else knownPendingOrderIds.delete(String(order.id));
+     updateOrderNotificationBadge(knownPendingOrderIds.size);
+    },1200);
    }
   })
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders"},payload=>{
