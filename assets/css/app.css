@@ -2300,3 +2300,12 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 .metric-card.qris-metric-card .qris-icon{background:#d5e5ff!important;color:#2458a6!important}
 .metric-card.qris-metric-card .qris-caption{display:block;color:#46658d!important;opacity:1!important;line-height:1.5}
 .metric-card.qris-metric-card .qris-tag{display:inline-flex;width:fit-content;margin-top:10px;padding:4px 9px;border-radius:999px;background:#d8e7ff;color:#24508d;font-size:11px;font-weight:700}
+
+
+/* Finance: business cash transaction metric */
+.metric-card.finance-transactions-card{background:#f2edf9!important;border:1px solid #e2d8f0!important;color:#392653!important;position:relative;overflow:hidden}
+.metric-card.finance-transactions-card .metric-top>span:first-child{color:#563d70!important;font-weight:700}
+.metric-card.finance-transactions-card>strong{color:#392653!important}
+.metric-card.finance-transactions-card .transactions-icon{background:#e4d9f2!important;color:#704b91!important}
+.metric-card.finance-transactions-card .transactions-caption{display:block;color:#6e5b80!important;opacity:1!important;line-height:1.5}
+.metric-card.finance-transactions-card .transactions-tag{display:inline-flex;width:fit-content;margin-top:10px;padding:4px 9px;border-radius:999px;background:#e7dcf3;color:#62427f;font-size:11px;font-weight:700}
