@@ -2291,3 +2291,12 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 
 /* Keep authentication and application shells mutually exclusive on mobile. */
 #appShell.app-shell[hidden],#authGate.auth-gate[hidden]{display:none!important}
+
+
+/* Finance: QRIS received directly by the owner's account */
+.metric-card.qris-metric-card{background:#eaf2ff!important;border:1px solid #d5e4fb!important;color:#173d72!important;position:relative;overflow:hidden}
+.metric-card.qris-metric-card .metric-top>span:first-child{color:#244777!important;font-weight:700}
+.metric-card.qris-metric-card>strong{color:#173d72!important}
+.metric-card.qris-metric-card .qris-icon{background:#d5e5ff!important;color:#2458a6!important}
+.metric-card.qris-metric-card .qris-caption{display:block;color:#46658d!important;opacity:1!important;line-height:1.5}
+.metric-card.qris-metric-card .qris-tag{display:inline-flex;width:fit-content;margin-top:10px;padding:4px 9px;border-radius:999px;background:#d8e7ff;color:#24508d;font-size:11px;font-weight:700}
