@@ -2309,3 +2309,151 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 .metric-card.finance-transactions-card .transactions-icon{background:#e4d9f2!important;color:#704b91!important}
 .metric-card.finance-transactions-card .transactions-caption{display:block;color:#6e5b80!important;opacity:1!important;line-height:1.5}
 .metric-card.finance-transactions-card .transactions-tag{display:inline-flex;width:fit-content;margin-top:10px;padding:4px 9px;border-radius:999px;background:#e7dcf3;color:#62427f;font-size:11px;font-weight:700}
+
+
+/* =========================================================
+   DRINKFLOW DESIGN SYSTEM — shared light/pastel UI refresh
+   Presentation only: no business logic or data behavior changes.
+   ========================================================= */
+:root{
+  --df-card-radius:16px;
+  --df-control-radius:11px;
+  --df-card-border:#e4ebe3;
+  --df-card-shadow:0 6px 24px rgba(36,62,42,.055);
+  --df-text-strong:#263b2d;
+  --df-text-muted:#78877d;
+  --df-green-bg:#edf6ed;
+  --df-blue-bg:#edf3ff;
+  --df-amber-bg:#fff7e9;
+  --df-rose-bg:#fff1ef;
+  --df-violet-bg:#f3eef9;
+  --df-teal-bg:#eaf6f4;
+}
+#appShell .panel,
+#appShell .achievement-panel,
+#appShell .achievement-card,
+#appShell .monthly-finance-card,
+#appShell .order-card,
+#appShell .purchase-card,
+#appShell .history-sale-card,
+#appShell .pos-menu-panel,
+#appShell .pos-cart-panel,
+#appShell .expense-editor-panel,
+#appShell .payroll-detail,
+#appShell .purchase-editor,
+#appShell .product-editor,
+#appShell .capital-settings-panel{
+  border-radius:var(--df-card-radius);
+  border-color:var(--df-card-border);
+  box-shadow:var(--df-card-shadow);
+}
+#appShell .panel-heading h2,
+#appShell .history-list-heading h2{
+  color:var(--df-text-strong);
+  letter-spacing:-.25px;
+}
+#appShell .panel-heading p,
+#appShell .muted,
+#appShell .panel-subtitle{
+  color:var(--df-text-muted);
+}
+#appShell .metric-grid,
+#appShell .sales-history-metrics,
+#appShell .pp-summary-grid,
+#appShell .monthly-finance-grid{
+  gap:14px;
+}
+#appShell .metric-card{
+  min-width:0;
+  border-radius:var(--df-card-radius);
+  border-color:var(--df-card-border);
+  box-shadow:var(--df-card-shadow);
+  padding:19px 20px;
+}
+#appShell .metric-card:not(.qris-metric-card):not(.finance-transactions-card):nth-child(6n+1){background:var(--df-green-bg)!important}
+#appShell .metric-card:not(.qris-metric-card):not(.finance-transactions-card):nth-child(6n+2){background:var(--df-blue-bg)!important}
+#appShell .metric-card:not(.qris-metric-card):not(.finance-transactions-card):nth-child(6n+3){background:var(--df-amber-bg)!important}
+#appShell .metric-card:not(.qris-metric-card):not(.finance-transactions-card):nth-child(6n+4){background:var(--df-rose-bg)!important}
+#appShell .metric-card:not(.qris-metric-card):not(.finance-transactions-card):nth-child(6n+5){background:var(--df-violet-bg)!important}
+#appShell .metric-card:not(.qris-metric-card):not(.finance-transactions-card):nth-child(6n){background:var(--df-teal-bg)!important}
+#appShell .metric-card .metric-top{color:#53685a}
+#appShell .metric-card>strong{color:var(--df-text-strong);letter-spacing:-.8px}
+#appShell .metric-card .muted,
+#appShell .metric-card small{color:#7d8b80}
+#appShell .table-wrap{
+  overflow-x:auto;
+  border:1px solid var(--df-card-border);
+  border-radius:14px;
+  background:#fff;
+}
+#appShell table{
+  border-collapse:separate;
+  border-spacing:0;
+}
+#appShell table thead th{
+  background:#f3f7f2;
+  color:#526858;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.15px;
+}
+#appShell table tbody td{
+  border-color:#edf1ec;
+  color:#526257;
+}
+#appShell table tbody tr:hover td{background:#fafcf9}
+#appShell input:not([type="checkbox"]):not([type="radio"]),
+#appShell select,
+#appShell textarea{
+  border-radius:var(--df-control-radius);
+  border-color:#dfe8de;
+  color:#2e4334;
+}
+#appShell input:focus,
+#appShell select:focus,
+#appShell textarea:focus{
+  border-color:#91bd98;
+  box-shadow:0 0 0 3px rgba(112,164,121,.13);
+  outline:none;
+}
+#appShell .primary-button,
+#appShell .secondary-button,
+#appShell .table-action{
+  border-radius:11px;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+#appShell .primary-button:hover,
+#appShell .secondary-button:hover,
+#appShell .table-action:hover{transform:translateY(-1px)}
+#appShell .product-item,
+#appShell .pos-product,
+#appShell .cashier-row,
+#appShell .purchase-item-preview,
+#appShell .finance-summary-row,
+#appShell .payroll-adjust-row{
+  border-radius:12px;
+}
+#appShell .order-status,
+#appShell .purchase-status,
+#appShell .cashier-status,
+#appShell .product-status{
+  border-radius:999px;
+  font-weight:800;
+}
+#appShell .empty-state,
+#appShell .order-empty,
+#appShell .cart-empty{
+  border-radius:15px;
+}
+#appShell .date-filter-panel,
+#appShell .sales-history-filter{
+  border-radius:14px;
+  border-color:var(--df-card-border);
+  box-shadow:var(--df-card-shadow);
+}
+@media(max-width:760px){
+  #appShell .metric-card{padding:15px;min-height:116px}
+  #appShell .metric-card>strong{font-size:22px}
+  #appShell .panel{border-radius:15px}
+  #appShell .table-wrap{border-radius:12px}
+}
