@@ -2575,9 +2575,12 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 .qr-camera-field{display:grid;gap:8px}.qr-camera-button{width:100%;justify-content:center}.qr-camera-panel{padding:12px;border:1px solid var(--border,#dce6d9);border-radius:14px;background:var(--surface,#fff)}.qr-camera-panel[hidden]{display:none}.qr-camera-panel #voucherCameraReader{width:100%;overflow:hidden;border-radius:10px}.qr-camera-panel #voucherCameraReader video{border-radius:10px;object-fit:cover}.qr-camera-panel p{font-size:12px;color:var(--muted,#718073);margin:8px 0}
 
 
-/* Final iPhone POS fix: reserve scrollable space inside the menu panel itself */
+/* iPhone POS: compact clearance below the last product card */
 @media(max-width:760px){
  #appShell .pos-menu-panel{
-  padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+  padding-bottom:24px!important;
+ }
+ #appShell .page-content{
+  padding-bottom:calc(88px + env(safe-area-inset-bottom))!important;
  }
 }
