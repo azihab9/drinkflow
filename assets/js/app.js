@@ -572,7 +572,7 @@ function renderPOS(){
   const unavailable=price===null;
   const sku=String(p.sku||"").toUpperCase();const cell=Math.max(0,Math.min(11,Number(sku.match(/(\d+)$/)?.[1]||1)-1));const col=cell%4,row=Math.floor(cell/4);const position=(col/3*100)+"% "+(row/2*100)+"%";const imageUrl=safeProductImageUrl(p.image_url);const thumb=imageUrl?'<img class="pos-product-image" src="'+escapeHtml(imageUrl)+'" alt="'+escapeHtml(p.name)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="pos-product-fallback" hidden style="background-position:'+position+'" role="img" aria-label="'+escapeHtml(p.name)+'"></span>':'<span class="pos-product-fallback" style="background-position:'+position+'" role="img" aria-label="'+escapeHtml(p.name)+'"></span>';return '<button class="pos-product '+(unavailable?'unavailable':'')+'" data-add-cart="'+p.id+'" '+(unavailable?'disabled':'')+'><span class="pos-product-thumb">'+thumb+'</span><span class="pos-product-info"><span class="pos-product-name">'+escapeHtml(p.name)+'</span><small>'+escapeHtml(p.sku)+'</small><strong>'+(unavailable?'Harga belum diatur':money(price))+'</strong></span></button>';
  }).join("");
- page.innerHTML='<div class="welcome-row pos-welcome"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Point of Sale</h1><p>Pilih channel, tambahkan menu, lalu catat transaksi.</p></div></div><div class="pos-layout"><section class="panel pos-menu-panel"><div class="pos-toolbar"><div><h2>Pilih channel penjualan</h2><p>Harga mengikuti channel yang dipilih.</p></div><select id="posChannel" class="pos-select">'+channelOptions+'</select></div><div class="pos-products-grid">'+(productCards||'<p>Belum ada produk aktif.</p>')+'</div></section><aside class="panel pos-cart-panel" id="posCartPanel"><div class="panel-heading"><div><h2>Pesanan</h2><p id="cartCount">0 item</p></div><div class="pos-cart-heading-actions"><button class="text-button" id="clearCart">Kosongkan</button><button class="pos-cart-close" id="closeCartSheet" aria-label="Tutup pesanan">×</button></div></div><div id="cartItems" class="cart-items"><div class="cart-empty">Pilih minuman untuk memulai pesanan</div></div><div class="cart-summary" id="cartSummary"></div><label class="payment-label">Scan QR Voucher Scratch &amp; Win (opsional)<input id="scratchVoucherCode" type="text" maxlength="80" placeholder="Scan QR voucher pelanggan di sini" autocomplete="off" spellcheck="false"><small class="field-hint">Gunakan scanner QR USB/Bluetooth yang mengetik hasil scan ke kolom ini.</small></label><label class="payment-label">Metode pembayaran<select id="paymentMethod" class="pos-select"><option value="cash">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label><label class="payment-label">Catatan (opsional)<textarea id="saleNotes" rows="2" placeholder="Catatan pesanan"></textarea></label><button class="primary-button checkout-button" id="checkoutButton" disabled>Konfirmasi pesanan &amp; pembayaran</button><p class="checkout-message" id="checkoutMessage" role="alert" aria-live="assertive" hidden></p><p class="pos-footnote">Pastikan pembayaran sudah diterima sebelum menekan tombol konfirmasi. Pesanan langsung tercatat Selesai dan Lunas.</p></aside></div><div class="pos-cart-backdrop" id="posCartBackdrop"></div><div class="pos-mobile-cartbar" id="posMobileCartbar"><div class="pos-mobile-cart-info"><span class="pos-mobile-cart-count" id="mobileCartCount">0</span><span><b>Pesanan</b><small id="mobileCartTotal">Belum ada item</small></span></div><button type="button" id="openCartSheet">Lihat pesanan <span>→</span></button></div>';
+ page.innerHTML='<div class="welcome-row pos-welcome"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Point of Sale</h1><p>Pilih channel, tambahkan menu, lalu catat transaksi.</p></div></div><div class="pos-layout"><section class="panel pos-menu-panel"><div class="pos-toolbar"><div><h2>Pilih channel penjualan</h2><p>Harga mengikuti channel yang dipilih.</p></div><select id="posChannel" class="pos-select">'+channelOptions+'</select></div><div class="pos-products-grid">'+(productCards||'<p>Belum ada produk aktif.</p>')+'</div></section><aside class="panel pos-cart-panel" id="posCartPanel"><div class="panel-heading"><div><h2>Pesanan</h2><p id="cartCount">0 item</p></div><div class="pos-cart-heading-actions"><button class="text-button" id="clearCart">Kosongkan</button><button class="pos-cart-close" id="closeCartSheet" aria-label="Tutup pesanan">×</button></div></div><div id="cartItems" class="cart-items"><div class="cart-empty">Pilih minuman untuk memulai pesanan</div></div><div class="cart-summary" id="cartSummary"></div><div class="payment-label qr-camera-field"><span>Voucher Scratch &amp; Win (opsional)</span><input id="scratchVoucherCode" type="text" maxlength="80" placeholder="Token QR akan terisi otomatis" autocomplete="off" spellcheck="false" readonly><button type="button" class="secondary-button qr-camera-button" id="openVoucherCamera">▣ Scan dengan kamera</button><div class="qr-camera-panel" id="voucherCameraPanel" hidden><div id="voucherCameraReader"></div><p id="voucherCameraStatus">Arahkan kamera ke QR voucher pelanggan.</p><button type="button" class="text-button" id="closeVoucherCamera">Tutup kamera</button></div><small class="field-hint">Scan QR pelanggan langsung melalui kamera perangkat.</small></div><label class="payment-label">Metode pembayaran<select id="paymentMethod" class="pos-select"><option value="cash">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label><label class="payment-label">Catatan (opsional)<textarea id="saleNotes" rows="2" placeholder="Catatan pesanan"></textarea></label><button class="primary-button checkout-button" id="checkoutButton" disabled>Konfirmasi pesanan &amp; pembayaran</button><p class="checkout-message" id="checkoutMessage" role="alert" aria-live="assertive" hidden></p><p class="pos-footnote">Pastikan pembayaran sudah diterima sebelum menekan tombol konfirmasi. Pesanan langsung tercatat Selesai dan Lunas.</p></aside></div><div class="pos-cart-backdrop" id="posCartBackdrop"></div><div class="pos-mobile-cartbar" id="posMobileCartbar"><div class="pos-mobile-cart-info"><span class="pos-mobile-cart-count" id="mobileCartCount">0</span><span><b>Pesanan</b><small id="mobileCartTotal">Belum ada item</small></span></div><button type="button" id="openCartSheet">Lihat pesanan <span>→</span></button></div>';
  if(window.matchMedia("(max-width: 760px)").matches){
   document.body.append(document.querySelector("#posCartPanel"),document.querySelector("#posCartBackdrop"),document.querySelector("#posMobileCartbar"));
  }
@@ -580,6 +580,10 @@ function renderPOS(){
  document.querySelectorAll("[data-add-cart]").forEach(btn=>btn.addEventListener("click",()=>addToCart(btn.dataset.addCart)));
  document.querySelector("#clearCart").addEventListener("click",()=>{posState.cart=[];renderCart();toggleCartSheet(false);const notes=document.querySelector("#saleNotes");if(notes)notes.value="";const payment=document.querySelector("#paymentMethod");if(payment)payment.value="cash";notify("Pesanan dikosongkan. Silakan pilih menu lagi.");});
  document.querySelector("#checkoutButton").addEventListener("click",submitSale);
+ const cameraButton=document.querySelector("#openVoucherCamera");
+ cameraButton?.addEventListener("click",startVoucherCamera);
+ document.querySelector("#closeVoucherCamera")?.addEventListener("click",stopVoucherCamera);
+
  document.querySelector("#openCartSheet").addEventListener("click",()=>toggleCartSheet(true));
  document.querySelector("#closeCartSheet").addEventListener("click",()=>toggleCartSheet(false));
  document.querySelector("#posCartBackdrop").addEventListener("click",()=>toggleCartSheet(false));
@@ -624,6 +628,49 @@ function toggleCartSheet(open){
  document.body.classList.toggle("pos-sheet-open",open);
 }
 function changeQty(id,delta){const item=posState.cart.find(x=>x.product.id===id);if(!item)return;item.quantity+=delta;if(item.quantity<=0)posState.cart=posState.cart.filter(x=>x.product.id!==id);renderCart();}
+
+let voucherQrScanner=null;
+async function startVoucherCamera(){
+ const panel=document.querySelector("#voucherCameraPanel");
+ const status=document.querySelector("#voucherCameraStatus");
+ if(!window.Html5Qrcode){notify("Modul kamera QR belum termuat. Muat ulang halaman.");return;}
+ panel.hidden=false;
+ status.textContent="Meminta izin kamera...";
+ try{
+  voucherQrScanner=new Html5Qrcode("voucherCameraReader");
+  const cameras=await Html5Qrcode.getCameras();
+  if(!cameras.length)throw new Error("Kamera tidak ditemukan pada perangkat ini.");
+  const preferred=cameras.find(c=>/back|rear|environment|belakang/i.test(c.label))||cameras[cameras.length-1];
+  await voucherQrScanner.start(
+   preferred.id,
+   {fps:10,qrbox:{width:230,height:230},aspectRatio:1},
+   async decodedText=>{
+    const token=String(decodedText||"").trim();
+    if(!token)return;
+    document.querySelector("#scratchVoucherCode").value=token;
+    status.textContent="QR berhasil terbaca. Kamera ditutup.";
+    await stopVoucherCamera();
+    notify("QR voucher berhasil dipindai. Lanjutkan konfirmasi transaksi.");
+   },
+   ()=>{}
+  );
+  status.textContent="Arahkan kamera ke QR voucher pelanggan.";
+ }catch(error){
+  status.textContent=error.message||"Tidak dapat membuka kamera.";
+  notify("Kamera gagal dibuka: "+status.textContent);
+  if(voucherQrScanner){try{await voucherQrScanner.clear();}catch(_){}voucherQrScanner=null;}
+ }
+}
+async function stopVoucherCamera(){
+ if(voucherQrScanner){
+  try{if(voucherQrScanner.isScanning)await voucherQrScanner.stop();}catch(_){}
+  try{await voucherQrScanner.clear();}catch(_){}
+  voucherQrScanner=null;
+ }
+ const panel=document.querySelector("#voucherCameraPanel");
+ if(panel)panel.hidden=true;
+}
+
 async function submitSale(){
  if(!posState.cart.length)return;
  const voucherCode=document.querySelector("#scratchVoucherCode")?.value.trim();
