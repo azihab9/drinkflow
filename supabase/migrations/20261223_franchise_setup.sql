@@ -125,4 +125,57 @@ join public.franchise_products p on p.name=r.product_name
 join public.franchise_ingredients i on i.name=r.ingredient_name
 on conflict (product_id,ingredient_id) do nothing;
 
+
+-- Keep an audit trail for edits made in the franchise setup workspace.
+create table if not exists public.franchise_audit_log (
+  id uuid primary key default gen_random_uuid(),
+  table_name text not null,
+  record_id uuid not null,
+  action text not null check (action in ('INSERT','UPDATE','DELETE')),
+  old_data jsonb,
+  new_data jsonb,
+  changed_by uuid references auth.users(id),
+  changed_at timestamptz not null default now()
+);
+alter table public.franchise_audit_log enable row level security;
+drop policy if exists franchise_audit_owner_read on public.franchise_audit_log;
+create policy franchise_audit_owner_read on public.franchise_audit_log
+for select to authenticated using (public.is_owner());
+grant select on public.franchise_audit_log to authenticated;
+
+create or replace function public.log_franchise_setup_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_old jsonb;
+  v_new jsonb;
+  v_id uuid;
+begin
+  if tg_op = 'DELETE' then
+    v_old := to_jsonb(old); v_new := null; v_id := old.id;
+  elsif tg_op = 'UPDATE' then
+    v_old := to_jsonb(old); v_new := to_jsonb(new); v_id := new.id;
+  else
+    v_old := null; v_new := to_jsonb(new); v_id := new.id;
+  end if;
+  insert into public.franchise_audit_log(table_name,record_id,action,old_data,new_data,changed_by)
+  values (tg_table_name,v_id,tg_op,v_old,v_new,auth.uid());
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$;
+
+drop trigger if exists franchise_ingredients_audit on public.franchise_ingredients;
+create trigger franchise_ingredients_audit after insert or update or delete on public.franchise_ingredients
+for each row execute function public.log_franchise_setup_change();
+drop trigger if exists franchise_products_audit on public.franchise_products;
+create trigger franchise_products_audit after insert or update or delete on public.franchise_products
+for each row execute function public.log_franchise_setup_change();
+drop trigger if exists franchise_recipe_items_audit on public.franchise_recipe_items;
+create trigger franchise_recipe_items_audit after insert or update or delete on public.franchise_recipe_items
+for each row execute function public.log_franchise_setup_change();
+
 commit;
