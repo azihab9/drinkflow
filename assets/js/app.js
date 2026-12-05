@@ -90,7 +90,7 @@ document.querySelector("#cashierLoginForm").addEventListener("submit",async even
  }catch(error){authStatus("Login kasir gagal: "+(error.message||"Periksa ID dan PIN."));}
  finally{submit.disabled=false;submit.textContent="Masuk sebagai Kasir";}
 });
-document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}if(orderRealtimeChannel){await supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
+document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}await stopVoucherCamera();posState.cart=[];cleanupPOSOverlays();if(orderRealtimeChannel){await supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
 
 const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",salesHistory:"Riwayat Penjualan",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",franchiseSetup:"Franchise Setup",scratchCampaigns:"Scratch & Win",settings:"Settings"};
 
@@ -698,6 +698,13 @@ async function submitSale(){
    notify("Pesanan tersimpan, tetapi konfirmasi pembayaran belum berhasil. Periksa Orders sebelum mencoba lagi.");
    await loadOrders(true);return;
   }
+  posState.cart=[];
+  await stopVoucherCamera();
+  const voucherInput=document.querySelector("#scratchVoucherCode");if(voucherInput)voucherInput.value="";
+  const notesInput=document.querySelector("#saleNotes");if(notesInput)notesInput.value="";
+  const paymentInput=document.querySelector("#paymentMethod");if(paymentInput)paymentInput.value="cash";
+  cleanupPOSOverlays();
+  document.body.classList.remove("pos-sheet-open");
   notify("Pesanan berhasil dikonfirmasi. Status Selesai dan Lunas.");
   await loadOrders(true);
  }catch(error){
