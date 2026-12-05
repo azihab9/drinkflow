@@ -442,7 +442,7 @@ function openProductEditor(product,channels,priceMap){
  }).join("");
  const overlay=document.createElement("div");
  overlay.className="editor-backdrop product-editor-overlay";
- overlay.innerHTML='<form class="product-editor" id="productForm" role="dialog" aria-modal="true" aria-labelledby="productEditorTitle"><div class="editor-heading"><div><div class="eyebrow">PRODUCT MANAGEMENT</div><h2 id="productEditorTitle">'+(editing?"Edit produk":"Tambah produk")+'</h2><p>Isi informasi produk dan harga setiap channel.</p></div><button type="button" class="icon-close" id="closeEditor" aria-label="Tutup form">×</button></div><div class="form-grid"><label>SKU<input name="sku" required maxlength="30" value="'+escapeHtml(product?.sku||"")+'" placeholder="MTC012"></label><label>Nama produk<input name="name" required value="'+escapeHtml(product?.name||"")+'" placeholder="Nama minuman"></label><label>Satuan<input name="unit" required value="'+escapeHtml(product?.unit||"cup")+'" placeholder="cup"></label><label class="wide-field">Deskripsi<textarea name="description" rows="2" placeholder="Deskripsi singkat (opsional)">'+escapeHtml(product?.description||"")+'</textarea></label><label class="wide-field">URL foto produk<input name="image_url" type="url" maxlength="1000" value="'+escapeHtml(product?.image_url||"")+'" placeholder="https://... (opsional)"><small class="table-sub">Gunakan tautan gambar langsung (JPG, PNG, atau WebP). Kosongkan untuk memakai foto bawaan.</small></label></div><div class="price-section"><h3>Harga jual per channel</h3><div class="price-grid">'+prices+'</div></div>'+(editing?'<label class="active-toggle"><input type="checkbox" name="is_active" '+(product.is_active===false?"":"checked")+'> Produk aktif dan dapat dijual</label>':'')+'<div class="editor-actions"><button type="button" class="secondary-button" id="cancelEditor">Batal</button><button type="submit" class="primary-button" id="saveProduct">Simpan produk</button></div><p class="editor-message" id="editorMessage" role="status"></p></form>';
+ overlay.innerHTML='<form class="product-editor" id="productForm" role="dialog" aria-modal="true" aria-labelledby="productEditorTitle"><div class="editor-heading"><div><div class="eyebrow">PRODUCT MANAGEMENT</div><h2 id="productEditorTitle">'+(editing?"Edit produk":"Tambah produk")+'</h2><p>Isi informasi produk dan harga setiap channel.</p></div><button type="button" class="icon-close" id="closeEditor" aria-label="Tutup form">×</button></div><div class="form-grid"><label>SKU<input name="sku" required maxlength="30" value="'+escapeHtml(product?.sku||"")+'" placeholder="MTC012"></label><label>Nama produk<input name="name" required value="'+escapeHtml(product?.name||"")+'" placeholder="Nama minuman"></label><label>Satuan<input name="unit" required value="'+escapeHtml(product?.unit||"cup")+'" placeholder="cup"></label><label class="wide-field">Deskripsi<textarea name="description" rows="2" placeholder="Deskripsi singkat (opsional)">'+escapeHtml(product?.description||"")+'</textarea></label><label class="wide-field product-image-field">Foto produk<input name="product_image" type="file" accept="image/jpeg,image/png,image/webp"><small class="table-sub">Pilih JPG, PNG, atau WebP. Foto otomatis diubah ke WebP 600 × 600 px dan dikompres sebelum diunggah.</small><span class="product-image-preview-wrap"><img id="productImagePreview" class="product-image-preview" src="'+escapeHtml(safeProductImageUrl(product?.image_url)||"")+'" alt="Preview foto produk" '+(product?.image_url?'':'hidden')+'><span id="productImageEmpty" class="product-image-empty" '+(product?.image_url?'hidden':'')+'>Belum ada foto produk</span></span></label></div><div class="price-section"><h3>Harga jual per channel</h3><div class="price-grid">'+prices+'</div></div>'+(editing?'<label class="active-toggle"><input type="checkbox" name="is_active" '+(product.is_active===false?"":"checked")+'> Produk aktif dan dapat dijual</label>':'')+'<div class="editor-actions"><button type="button" class="secondary-button" id="cancelEditor">Batal</button><button type="submit" class="primary-button" id="saveProduct">Simpan produk</button></div><p class="editor-message" id="editorMessage" role="status"></p></form>';
  document.body.appendChild(overlay);
  const form=overlay.querySelector("#productForm");
  const close=()=>{
@@ -458,13 +458,23 @@ function openProductEditor(product,channels,priceMap){
  document.body.classList.add("product-editor-open");
  overlay.querySelector("#closeEditor").addEventListener("click",close);
  overlay.querySelector("#cancelEditor").addEventListener("click",close);
+
+ const imageInput=form.querySelector('[name="product_image"]');
+ imageInput.addEventListener("change",()=>{
+  const file=imageInput.files?.[0],preview=overlay.querySelector("#productImagePreview"),empty=overlay.querySelector("#productImageEmpty");
+  if(!file)return;
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)){imageInput.value="";notify("Pilih foto JPG, PNG, atau WebP.");return;}
+  const reader=new FileReader();
+  reader.onload=()=>{preview.src=String(reader.result);preview.hidden=false;empty.hidden=true;};
+  reader.readAsDataURL(file);
+ });
  form.querySelector('[name="sku"]').focus();
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   const button=overlay.querySelector("#saveProduct"),message=overlay.querySelector("#editorMessage");
   button.disabled=true;button.textContent="Menyimpan...";
   try{
-   const fd=new FormData(form),payload={sku:String(fd.get("sku")).trim(),name:String(fd.get("name")).trim(),unit:String(fd.get("unit")).trim(),description:String(fd.get("description")||"").trim()||null,image_url:String(fd.get("image_url")||"").trim()||null,updated_at:new Date().toISOString()};
+   const fd=new FormData(form),payload={sku:String(fd.get("sku")).trim(),name:String(fd.get("name")).trim(),unit:String(fd.get("unit")).trim(),description:String(fd.get("description")||"").trim()||null,image_url:product?.image_url||null,updated_at:new Date().toISOString()};
    if(editing)payload.is_active=fd.get("is_active")==="on";
    let saved;
    if(editing){
@@ -473,6 +483,11 @@ function openProductEditor(product,channels,priceMap){
    }else{
     const result=await supabaseClient.from("products").insert(payload).select("id").single();
     if(result.error)throw result.error;saved=result.data;
+   }
+   const imageFile=fd.get("product_image");
+   if(imageFile instanceof File&&imageFile.size>0){
+    button.textContent="Mengompres & mengunggah foto...";
+    await uploadProductImage(imageFile,saved.id,product?.image_url||null);
    }
    for(const channel of channels){
     const raw=String(fd.get("price_"+channel.id)||"").trim();
@@ -505,7 +520,48 @@ async function loadPOS(){
  posState.channel=posState.channels.find(c=>c.code==="offline")||posState.channels[0]||null;
  renderPOS();
 }
+
 function safeProductImageUrl(value){try{const url=new URL(String(value||"").trim());return ["https:","http:"].includes(url.protocol)?url.href:"";}catch(error){return "";}}
+const PRODUCT_IMAGE_BUCKET="product-images";
+async function compressProductImage(file){
+ if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error("Format foto harus JPG, PNG, atau WebP.");
+ if(file.size>12*1024*1024)throw new Error("Ukuran foto asli maksimal 12 MB.");
+ const bitmap=await createImageBitmap(file);
+ try{
+  const scale=Math.min(1,600/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d",{alpha:false});
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  let blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.82));
+  if(!blob)throw new Error("Browser gagal mengompres foto.");
+  if(blob.size>180*1024)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.68));
+  if(!blob)throw new Error("Gagal membuat foto WebP.");
+  return blob;
+ }finally{bitmap.close?.();}
+}
+function productStoragePathFromUrl(value){
+ try{
+  const url=new URL(String(value||""));
+  const marker="/storage/v1/object/public/"+PRODUCT_IMAGE_BUCKET+"/";
+  const index=url.pathname.indexOf(marker);
+  return index>=0?decodeURIComponent(url.pathname.slice(index+marker.length)):"";
+ }catch(error){return "";}
+}
+async function uploadProductImage(file,productId,oldUrl){
+ const blob=await compressProductImage(file);
+ const path=String(productId)+"/"+Date.now()+".webp";
+ const {error:uploadError}=await supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).upload(path,blob,{contentType:"image/webp",cacheControl:"31536000",upsert:false});
+ if(uploadError)throw uploadError;
+ const {data}=supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path);
+ const publicUrl=data?.publicUrl;
+ if(!publicUrl)throw new Error("Foto terunggah, tetapi URL publik tidak tersedia.");
+ const {error:updateError}=await supabaseClient.from("products").update({image_url:publicUrl,updated_at:new Date().toISOString()}).eq("id",productId);
+ if(updateError){await supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).remove([path]);throw updateError;}
+ const oldPath=productStoragePathFromUrl(oldUrl);
+ if(oldPath&&oldPath!==path)await supabaseClient.storage.from(PRODUCT_IMAGE_BUCKET).remove([oldPath]);
+ return publicUrl;
+}
 function posPrice(productId,channelId){const found=posState.prices.find(x=>x.product_id===productId&&x.channel_id===channelId);return found?Number(found.price):null;}
 function renderPOS(){
  cleanupPOSOverlays();
