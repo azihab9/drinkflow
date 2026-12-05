@@ -906,7 +906,7 @@ html,body,.app-shell,.main-area,.page-content{background:#fff!important;color:va
  .breadcrumb{font-size:11px;gap:8px}
  .top-actions{gap:8px}
  .logout-button{padding:7px 9px;font-size:11px}
- .page-content{padding:20px 13px 105px}
+ .page-content{padding:20px 13px calc(170px + env(safe-area-inset-bottom))}
  .pos-welcome{margin-bottom:17px}
  .pos-welcome h1{font-size:25px}
  .pos-layout{display:block}
