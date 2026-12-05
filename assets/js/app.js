@@ -695,19 +695,21 @@ async function loadOrders(openLatestReceipt=false){
  document.querySelectorAll("[data-cancel-order]").forEach(b=>b.addEventListener("click",()=>cancelOrder(b.dataset.cancelOrder,b)));
  if(openLatestReceipt&&orders.length)showOrderReceipt(orders[0].id,orders,itemMap,channelMap);
 }
-async function loadSalesHistory(selectedDate){
+async function loadSalesHistory(){
  const page=document.querySelector("#pageContent");
- const day=selectedDate||dfDayOffset(0);
- page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Riwayat Penjualan</h1><p>Lihat transaksi harian, total penjualan, dan metode pembayaran.</p></div><button class="secondary-button" id="refreshSalesHistory">↻ Refresh</button></div><div class="panel sales-history-filter"><label for="salesHistoryDate">Tanggal penjualan</label><input id="salesHistoryDate" type="date" value="'+escapeHtml(day)+'"></div><div class="panel">Memuat riwayat penjualan...</div>';
- const start=day+"T00:00:00+07:00";
- const end=new Date(new Date(start).getTime()+86400000).toISOString();
+ const range=dfDateRange("salesHistory"),today=dfDayOffset(0);
+ const from=range.preset==="all"?"":(range.from||today),to=range.preset==="all"?"":(range.to||today);
+ const start=from?from+"T00:00:00+07:00":"2000-01-01T00:00:00+07:00";
+ const end=to?new Date(new Date(to+"T00:00:00+07:00").getTime()+86400000).toISOString():"2100-01-01T00:00:00+07:00";
+ const rangeLabel=from&&to?(from===to?new Intl.DateTimeFormat("id-ID",{dateStyle:"long",timeZone:"Asia/Jakarta"}).format(new Date(from+"T12:00:00+07:00")):from+" s.d. "+to):(from?"Mulai "+from:(to?"Sampai "+to:"Semua tanggal"));
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Riwayat Penjualan</h1><p>Rekap transaksi, total penjualan, dan metode pembayaran berdasarkan periode.</p></div><button class="secondary-button" id="refreshSalesHistory">↻ Refresh</button></div>'+dfDateFilterMarkup("salesHistory")+'<div class="panel">Memuat riwayat penjualan...</div>';
  const [orderResult,channelResult]=await Promise.all([
   supabaseClient.from("orders").select("*").gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}).limit(1000),
   supabaseClient.from("sales_channels").select("id,name")
  ]);
  if(orderResult.error||channelResult.error){
   page.innerHTML='<div class="panel"><h2>Riwayat belum bisa dimuat</h2><p>'+escapeHtml(orderResult.error?.message||channelResult.error?.message)+'</p><button class="secondary-button" id="retrySalesHistory">Coba lagi</button></div>';
-  page.querySelector("#retrySalesHistory").onclick=()=>loadSalesHistory(day);return;
+  page.querySelector("#retrySalesHistory").onclick=loadSalesHistory;return;
  }
  const orders=orderResult.data||[],channels=channelResult.data||[],ids=orders.map(o=>o.id);
  const creatorMap=await loadOrderCreatorMap(orders);
@@ -730,9 +732,9 @@ async function loadSalesHistory(selectedDate){
   const date=o.created_at?new Intl.DateTimeFormat("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"}).format(new Date(o.created_at)):"—";
   return '<article class="history-sale-card"><div class="history-sale-head"><div><strong>'+escapeHtml(o.order_number||"Transaksi")+'</strong><small>'+date+' · '+escapeHtml(channelMap.get(o.channel_id)||"Channel")+'</small><small class="order-creator">Dibuat oleh: <b>'+escapeHtml(orderCreatorLabel(o,creatorMap))+'</b></small></div><span class="order-status '+escapeHtml(o.order_status)+'">'+escapeHtml(statusLabels[o.order_status]||o.order_status)+'</span></div><div class="history-sale-items">'+(lines||'<small class="muted">Detail item tidak tersedia.</small>')+'</div><div class="history-sale-foot"><span>'+escapeHtml(paymentLabels[o.payment_method]||o.payment_method||"—")+'</span><strong>'+money(o.total_amount)+'</strong><button class="table-action" data-history-receipt="'+o.id+'">Lihat struk</button></div></article>';
  }).join("");
- page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Riwayat Penjualan</h1><p>Rekap transaksi harian dan rincian setiap pesanan.</p></div><button class="secondary-button" id="refreshSalesHistory">↻ Refresh</button></div><div class="panel sales-history-filter"><label for="salesHistoryDate">Tanggal penjualan</label><input id="salesHistoryDate" type="date" value="'+escapeHtml(day)+'"></div><div class="sales-history-metrics"><article class="metric-card"><div class="metric-top"><span>Penjualan selesai</span></div><strong>'+money(revenue)+'</strong><small class="muted">Hanya transaksi berstatus selesai</small></article><article class="metric-card"><div class="metric-top"><span>Total transaksi</span></div><strong>'+orders.length+'</strong><small class="muted">Semua status pada tanggal ini</small></article><article class="metric-card"><div class="metric-top"><span>Menunggu pembayaran</span></div><strong>'+pending+'</strong><small class="muted">Perlu tindak lanjut Owner</small></article></div><div class="sales-history-payments">'+paymentSummary.map(x=>'<div class="panel"><small>'+x.label+'</small><strong>'+money(x.total)+'</strong><span>'+x.count+' transaksi selesai</span></div>').join("")+'</div><div class="history-list-heading"><h2>Daftar transaksi</h2><span>'+new Intl.DateTimeFormat("id-ID",{dateStyle:"full",timeZone:"Asia/Jakarta"}).format(new Date(day+"T12:00:00+07:00"))+'</span></div><div class="sales-history-list">'+(rows||'<div class="panel order-empty">Belum ada penjualan pada tanggal ini.</div>')+'</div>';
- page.querySelector("#salesHistoryDate").addEventListener("change",e=>{if(e.target.value)loadSalesHistory(e.target.value);});
- page.querySelector("#refreshSalesHistory").addEventListener("click",()=>loadSalesHistory(day));
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Riwayat Penjualan</h1><p>Rekap transaksi dan rincian setiap pesanan.</p></div><button class="secondary-button" id="refreshSalesHistory">↻ Refresh</button></div>'+dfDateFilterMarkup("salesHistory")+'<div class="sales-history-metrics"><article class="metric-card"><div class="metric-top"><span>Penjualan selesai</span></div><strong>'+money(revenue)+'</strong><small class="muted">Hanya transaksi berstatus selesai · '+escapeHtml(rangeLabel)+'</small></article><article class="metric-card"><div class="metric-top"><span>Total transaksi</span></div><strong>'+orders.length+'</strong><small class="muted">Semua status pada periode ini</small></article><article class="metric-card"><div class="metric-top"><span>Menunggu pembayaran</span></div><strong>'+pending+'</strong><small class="muted">Perlu tindak lanjut Owner</small></article></div><div class="sales-history-payments">'+paymentSummary.map(x=>'<div class="panel"><small>'+x.label+'</small><strong>'+money(x.total)+'</strong><span>'+x.count+' transaksi selesai</span></div>').join("")+'</div><div class="history-list-heading"><h2>Daftar transaksi</h2><span>'+escapeHtml(rangeLabel)+'</span></div><div class="sales-history-list">'+(rows||'<div class="panel order-empty">Belum ada penjualan pada periode ini.</div>')+'</div>';
+ dfBindDateFilter(page,"salesHistory",loadSalesHistory);
+ page.querySelector("#refreshSalesHistory").addEventListener("click",loadSalesHistory);
  page.querySelectorAll("[data-history-receipt]").forEach(b=>b.addEventListener("click",()=>showOrderReceipt(b.dataset.historyReceipt,orders,itemMap,channelMap,creatorMap)));
 }
 function showOrderReceipt(orderId,orders,itemMap,channelMap,creatorMap=new Map()){
