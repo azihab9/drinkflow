@@ -2556,3 +2556,16 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
  .scratch-prizes,.scratch-submit,.scratch-message{grid-column:1}
  .scratch-submit{width:100%}
 }
+
+
+/* Scratch & Win compact spacing refinement */
+.scratch-form{gap:14px 18px}
+.scratch-form input{height:43px;padding:10px 13px}
+.scratch-form textarea{min-height:88px;padding:11px 13px}
+.scratch-form .scratch-datetime-grid{gap:14px 18px}
+.scratch-form label{gap:6px}
+.scratch-submit{min-height:43px}
+@media(max-width:760px){
+ .scratch-form{gap:13px}
+ .scratch-form textarea{min-height:100px}
+}
