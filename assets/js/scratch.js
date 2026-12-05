@@ -46,7 +46,7 @@ async function start(){
   if(data.outcome==="win"){
    $("prizeTitle").textContent=data.prize;
    $("prizeDetail").textContent="Voucher potongan "+new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(data.discount_amount);
-   $("voucherCode").textContent=data.voucher_code;$("voucherCode").classList.remove("hidden");
+   $("voucherCode").textContent=data.voucher_code;$("voucherCode").classList.remove("hidden");\n   if(data.qr_token&&window.QRCode){$("scratch").classList.add("has-qr");$("voucherQrWrap").classList.remove("hidden");$("voucherQr").innerHTML="";new QRCode($("voucherQr"),{text:data.qr_token,width:134,height:134,colorDark:"#193b2a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});}
   }else{
    $("prizeTitle").textContent="Belum beruntung";
    $("prizeDetail").textContent="Terima kasih sudah ikut. Sampai jumpa di CFD berikutnya!";
