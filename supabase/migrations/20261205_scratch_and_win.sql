@@ -46,7 +46,7 @@ drop policy if exists "Owner reads scratch vouchers" on public.scratch_vouchers;
 create policy "Owner reads scratch vouchers" on public.scratch_vouchers for select to authenticated using(public.is_owner());
 
 create or replace function public.scratch_normalize_phone(p_phone text)
-returns text language sql immutable as $
+returns text language sql immutable as $$
  with digits as (select regexp_replace(coalesce(p_phone,''),'[^0-9]','','g') as value)
  select case
   when left(value,2)='62' then '0'||substr(value,3)
