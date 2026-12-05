@@ -148,7 +148,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $function$
 declare
   v_old jsonb;
   v_new jsonb;
@@ -166,7 +166,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists franchise_ingredients_audit on public.franchise_ingredients;
 create trigger franchise_ingredients_audit after insert or update or delete on public.franchise_ingredients
