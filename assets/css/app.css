@@ -2457,3 +2457,11 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
   #appShell .panel{border-radius:15px}
   #appShell .table-wrap{border-radius:12px}
 }
+
+
+/* Product image upload and preview */
+.product-image-field>input[type="file"]{padding:10px;background:#fbfdfb;border:1px dashed #b9cdbb;cursor:pointer}
+.product-image-preview-wrap{display:flex;align-items:center;gap:12px;min-height:88px;padding:10px;border:1px solid #e5eee5;border-radius:10px;background:#f8fbf8}
+.product-image-preview{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid #e1e9e1;background:#fff}
+.product-image-empty{color:#8a988d;font-size:12px}
+.product-image-preview[hidden],.product-image-empty[hidden]{display:none}
