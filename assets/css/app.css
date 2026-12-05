@@ -2571,3 +2571,4 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 }
 
 .checkout-message{margin:10px 0 0;padding:11px 13px;border:1px solid #e7b7ae;border-radius:9px;background:#fff1ed;color:#963f32;font-size:12px;font-weight:700;line-height:1.5}.checkout-message[hidden]{display:none}
+\n.field-hint{display:block;margin-top:6px;color:var(--muted,#718073);font-size:11px;line-height:1.45}\n
