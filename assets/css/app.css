@@ -2486,3 +2486,73 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 }
 
 @media(min-width:761px){.franchise-ingredient-edit input[name="name"]{min-width:150px}td:first-child .franchise-ingredient-edit{grid-template-columns:1fr}}
+
+
+/* Scratch & Win campaign workspace */
+.scratch-form{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:18px 20px;
+ align-items:start;
+ max-width:1120px;
+}
+.scratch-form .scratch-field,
+.scratch-form .scratch-datetime-grid label{
+ display:grid;
+ gap:8px;
+ min-width:0;
+ color:var(--text);
+ font-size:13px;
+ font-weight:700;
+}
+.scratch-form input,
+.scratch-form textarea{
+ width:100%;
+ min-width:0;
+ border:1px solid var(--line);
+ border-radius:11px;
+ background:#fff;
+ color:var(--text);
+ padding:12px 14px;
+ font:500 13px "DM Sans",sans-serif;
+ outline:none;
+ transition:border-color .18s ease,box-shadow .18s ease;
+}
+.scratch-form input{height:46px}
+.scratch-form textarea{min-height:116px;resize:vertical;line-height:1.6}
+.scratch-form input:focus,
+.scratch-form textarea:focus{
+ border-color:#8eae88;
+ box-shadow:0 0 0 3px rgba(142,174,136,.16);
+}
+.scratch-form label small{
+ color:var(--muted);
+ font-size:11px;
+ font-weight:500;
+ line-height:1.5;
+}
+.scratch-datetime-grid{
+ grid-column:1/-1;
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:18px 20px;
+}
+.scratch-limit{max-width:100%}
+.scratch-prizes{grid-column:1/-1}
+.scratch-submit{
+ justify-self:start;
+ min-width:190px;
+ min-height:46px;
+ grid-column:1/-1;
+}
+.scratch-message{grid-column:1/-1;margin:0;min-height:16px}
+#scratchCampaignForm{padding-top:4px}
+#scratchCampaignList{display:grid;gap:12px}
+#scratchCampaignList .order-card{padding:20px}
+#scratchCampaignList .order-card-bottom{justify-content:flex-start;flex-wrap:wrap;margin-top:16px}
+@media(max-width:760px){
+ .scratch-form{grid-template-columns:minmax(0,1fr);gap:15px}
+ .scratch-datetime-grid{grid-column:1;grid-template-columns:minmax(0,1fr);gap:15px}
+ .scratch-prizes,.scratch-submit,.scratch-message{grid-column:1}
+ .scratch-submit{width:100%}
+}
