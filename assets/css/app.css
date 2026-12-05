@@ -2465,3 +2465,22 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 .product-image-preview{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid #e1e9e1;background:#fff}
 .product-image-empty{color:#8a988d;font-size:12px}
 .product-image-preview[hidden],.product-image-empty[hidden]{display:none}
+
+
+/* Franchise Setup workspace */
+.segmented-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:5px;border:1px solid #e2ebe2;border-radius:13px;background:#f5f8f4}
+.segmented-tabs button{border:0;border-radius:9px;padding:10px 16px;background:transparent;color:#66776a;font:700 12px "DM Sans",sans-serif;cursor:pointer}
+.segmented-tabs button.active{background:#fff;color:#285b3b;box-shadow:0 2px 8px rgba(30,60,35,.09)}
+.franchise-ingredient-edit{display:grid;grid-template-columns:repeat(2,minmax(95px,1fr));gap:6px;min-width:220px}
+.franchise-ingredient-edit input,.panel select[data-franchise-link]{width:100%;min-width:0;border:1px solid #dce7dc;border-radius:8px;padding:9px;background:#fbfdfb;color:#203327;font:12px "DM Sans",sans-serif}
+.panel select[data-franchise-link]{min-width:170px}
+#franchiseProductEditor .recipe-line{grid-template-columns:minmax(150px,1.4fr) minmax(80px,.65fr) minmax(70px,.55fr) minmax(110px,.8fr) 34px}
+@media(max-width:760px){
+ .segmented-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .segmented-tabs button{padding:10px 5px;font-size:11px}
+ .franchise-ingredient-edit{grid-template-columns:1fr;min-width:105px}
+ .panel select[data-franchise-link]{min-width:140px;max-width:160px}
+ #franchiseProductEditor .recipe-line{grid-template-columns:1fr 1fr}
+ #franchiseProductEditor .recipe-ingredient-field{grid-column:1/-1}
+ #franchiseProductEditor .recipe-line .remove-recipe-line{justify-self:end}
+}
