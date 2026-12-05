@@ -2484,3 +2484,5 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
  #franchiseProductEditor .recipe-ingredient-field{grid-column:1/-1}
  #franchiseProductEditor .recipe-line .remove-recipe-line{justify-self:end}
 }
+
+@media(min-width:761px){.franchise-ingredient-edit input[name="name"]{min-width:150px}td:first-child .franchise-ingredient-edit{grid-template-columns:1fr}}
