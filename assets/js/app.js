@@ -92,7 +92,7 @@ document.querySelector("#cashierLoginForm").addEventListener("submit",async even
 });
 document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}if(orderRealtimeChannel){await supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
 
-const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",salesHistory:"Riwayat Penjualan",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",settings:"Settings"};
+const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",salesHistory:"Riwayat Penjualan",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",franchiseSetup:"Franchise Setup",settings:"Settings"};
 
 function updateOrderNotificationBadge(count){
  const badge=document.querySelector("#orderNotificationBadge");
@@ -1089,6 +1089,106 @@ function openRecipeEditor(product,ingredients,activeRecipe,currentLines){
  };
 }
 
+
+async function loadFranchiseSetup(tab="products"){
+ const page=document.querySelector("#pageContent");
+ if(currentRole!=="owner"){page.innerHTML='<div class="panel"><h2>Akses Owner diperlukan</h2></div>';return;}
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · FRANCHISE STANDARD</div><h1>Franchise Setup</h1><p>Kelola master bahan, menu, dan resep standar franchise tanpa mengubah Inventory atau transaksi POS.</p></div><button class="secondary-button" id="refreshFranchiseSetup">↻ Refresh</button></div><div class="panel">Memuat data franchise...</div>';
+ const [ingredientResult,productResult,inventoryResult]=await Promise.all([
+  supabaseClient.from("franchise_ingredients").select("*").order("name"),
+  supabaseClient.from("franchise_products").select("*").order("name"),
+  supabaseClient.from("ingredients").select("id,sku,name,unit,average_cost,is_active").eq("is_active",true).order("name")
+ ]);
+ const err=ingredientResult.error||productResult.error||inventoryResult.error;
+ if(err){page.innerHTML='<div class="panel"><h2>Franchise Setup belum siap</h2><p>'+escapeHtml(err.message)+'</p><p>Pastikan migrasi Franchise Setup sudah dijalankan di Supabase SQL Editor.</p><button class="secondary-button" id="retryFranchiseSetup">Coba lagi</button></div>';page.querySelector("#retryFranchiseSetup").onclick=()=>loadFranchiseSetup(tab);return;}
+ const ingredients=ingredientResult.data||[],products=productResult.data||[],inventory=inventoryResult.data||[];
+ const recipeResult=await supabaseClient.from("franchise_recipe_items").select("id,product_id,ingredient_id,quantity,unit,standard_line_cost,notes");
+ if(recipeResult.error){page.innerHTML='<div class="panel"><h2>Gagal memuat resep franchise</h2><p>'+escapeHtml(recipeResult.error.message)+'</p></div>';return;}
+ const recipeItems=recipeResult.data||[];
+ const tabs='<div class="segmented-tabs"><button type="button" data-franchise-tab="products" class="'+(tab==="products"?"active":"")+'">Menu Franchise</button><button type="button" data-franchise-tab="ingredients" class="'+(tab==="ingredients"?"active":"")+'">Bahan Franchise</button><button type="button" data-franchise-tab="history">Riwayat perubahan</button></div>';
+ let content="";
+ if(tab==="ingredients"){
+  const rows=ingredients.map(x=>'<tr><td><strong>'+escapeHtml(x.name)+'</strong><small class="table-sub">'+escapeHtml(x.notes||"Standar franchise")+'</small></td><td>'+escapeHtml(x.unit)+'</td><td><form class="franchise-ingredient-edit" data-franchise-ingredient="'+x.id+'"><input name="standard_unit_cost" type="number" min="0" step="0.0001" value="'+Number(x.standard_unit_cost||0)+'" aria-label="Harga standar"><input name="actual_unit_cost" type="number" min="0" step="0.0001" value="'+(x.actual_unit_cost??"")+'" placeholder="Belum disesuaikan" aria-label="Harga aktual"></form></td><td><select data-franchise-link="'+x.id+'" aria-label="Hubungkan Inventory"><option value="">Tidak terhubung</option>'+inventory.filter(i=>i.unit===x.unit).map(i=>'<option value="'+i.id+'" '+(x.inventory_ingredient_id===i.id?"selected":"")+'>'+escapeHtml(i.name)+' · '+money(i.average_cost)+'/'+escapeHtml(i.unit)+'</option>').join("")+'</select></td><td><button class="table-action" data-save-franchise-ingredient="'+x.id+'">Simpan</button></td></tr>').join("");
+  content='<div class="panel"><div class="panel-heading"><div><h2>Master bahan franchise</h2><p>Harga standar berasal dari dokumen pusat. Harga aktual dapat diisi manual atau ditautkan ke Inventory.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Bahan</th><th>Satuan</th><th>Harga standar / aktual per satuan</th><th>Sumber aktual Inventory</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><div class="panel"><div class="panel-heading"><div><h2>Tambah bahan franchise</h2><p>Buat bahan baru tanpa menambah stok Inventory.</p></div></div><form id="franchiseIngredientAdd" class="finance-form"><label>Nama bahan<input name="name" required maxlength="100"></label><label>Satuan<select name="unit"><option value="gram">gram</option><option value="ml">ml</option><option value="pcs">pcs</option></select></label><label>Harga standar per satuan (Rp)<input name="standard_unit_cost" type="number" min="0" step="0.0001" value="0" required></label><label>Harga aktual per satuan (Rp)<input name="actual_unit_cost" type="number" min="0" step="0.0001" placeholder="Opsional"></label><label class="wide-field">Catatan<input name="notes" maxlength="240" placeholder="Sumber harga atau keterangan"></label><button class="primary-button" type="submit">＋ Tambah bahan</button><p class="editor-message" id="franchiseIngredientMessage"></p></form></div>';
+ }else if(tab==="history"){
+  const history=await supabaseClient.from("franchise_audit_log").select("*").order("changed_at",{ascending:false}).limit(100);
+  if(history.error){content='<div class="panel"><h2>Riwayat belum tersedia</h2><p>'+escapeHtml(history.error.message)+'</p></div>';}
+  else{
+   const logRows=(history.data||[]).map(x=>'<tr><td>'+new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(x.changed_at))+'</td><td>'+escapeHtml(x.table_name)+'</td><td>'+escapeHtml(x.action)+'</td><td><small>'+escapeHtml(JSON.stringify(x.new_data||x.old_data||{}).slice(0,180))+'</small></td></tr>').join("");
+   content='<div class="panel"><div class="panel-heading"><div><h2>Riwayat perubahan</h2><p>100 perubahan terakhir pada master franchise dan resep.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Waktu</th><th>Data</th><th>Aksi</th><th>Ringkasan</th></tr></thead><tbody>'+(logRows||'<tr><td colspan="4">Belum ada perubahan.</td></tr>')+'</tbody></table></div></div>';
+  }
+ }else{
+  const rows=products.map(p=>{
+   const lines=recipeItems.filter(x=>x.product_id===p.id),standardCalc=lines.reduce((n,x)=>n+Number(x.standard_line_cost||0),0);
+   const actual=lines.reduce((n,x)=>{const ing=ingredients.find(i=>i.id===x.ingredient_id);const linked=inventory.find(i=>i.id===ing?.inventory_ingredient_id);const cost=linked?Number(linked.average_cost||0):Number(ing?.actual_unit_cost??0);return n+Number(x.quantity)*cost;},0);
+   const hasActual=lines.length>0&&lines.every(x=>{const ing=ingredients.find(i=>i.id===x.ingredient_id);return !!(inventory.find(i=>i.id===ing?.inventory_ingredient_id)||ing?.actual_unit_cost!==null);});
+   return '<tr><td><strong>'+escapeHtml(p.name)+'</strong><small class="table-sub">'+lines.length+' bahan</small></td><td>'+money(p.official_hpp)+'</td><td>'+money(standardCalc)+'</td><td>'+(hasActual?money(actual):'<span class="muted">Belum lengkap</span>')+'</td><td><button class="table-action" data-edit-franchise-product="'+p.id+'">Edit menu & resep</button></td></tr>';
+  }).join("");
+  content='<div class="panel"><div class="panel-heading"><div><h2>Menu franchise</h2><p>HPP dokumen dibandingkan dengan komposisi standar dan harga aktual yang kamu masukkan.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Menu</th><th>HPP dokumen</th><th>HPP komposisi</th><th>HPP aktual</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="expense-helper">Catatan: HPP aktual baru dihitung jika setiap bahan sudah diisi harga aktual atau ditautkan ke bahan Inventory dengan satuan yang sama. Data ini tidak mengubah stok, resep operasional, atau transaksi.</p></div><div class="panel"><div class="panel-heading"><div><h2>Tambah menu franchise</h2><p>Menu baru disimpan di master franchise, tidak otomatis masuk katalog POS.</p></div></div><form id="franchiseProductAdd" class="finance-form"><label>Nama menu<input name="name" required maxlength="100"></label><label>HPP dokumen (Rp)<input name="official_hpp" type="number" min="0" step="1" required></label><label class="wide-field">Catatan<input name="notes" maxlength="240"></label><button class="primary-button" type="submit">＋ Tambah menu</button><p class="editor-message" id="franchiseProductMessage"></p></form></div>';
+ }
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · FRANCHISE STANDARD</div><h1>Franchise Setup</h1><p>Master terpisah dari Inventory, resep operasional, dan katalog POS.</p></div><button class="secondary-button" id="refreshFranchiseSetup">↻ Refresh</button></div>'+tabs+content+'<div id="franchiseEditorHost"></div>';
+ page.querySelectorAll("[data-franchise-tab]").forEach(b=>b.addEventListener("click",()=>loadFranchiseSetup(b.dataset.franchiseTab)));
+ page.querySelector("#refreshFranchiseSetup").onclick=()=>loadFranchiseSetup(tab);
+ if(tab==="ingredients"){
+  page.querySelectorAll("[data-save-franchise-ingredient]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const id=btn.dataset.saveFranchiseIngredient,form=page.querySelector('[data-franchise-ingredient="'+id+'"]'),fd=new FormData(form),link=page.querySelector('[data-franchise-link="'+id+'"]');
+   btn.disabled=true;
+   const {error}=await supabaseClient.from("franchise_ingredients").update({standard_unit_cost:Number(fd.get("standard_unit_cost")),actual_unit_cost:fd.get("actual_unit_cost")===""?null:Number(fd.get("actual_unit_cost")),inventory_ingredient_id:link.value||null,updated_at:new Date().toISOString()}).eq("id",id);
+   if(error){notify("Gagal menyimpan bahan: "+error.message);btn.disabled=false;return;}
+   notify("Bahan franchise diperbarui.");loadFranchiseSetup("ingredients");
+  }));
+  page.querySelector("#franchiseIngredientAdd").addEventListener("submit",async e=>{
+   e.preventDefault();const fd=new FormData(e.currentTarget),msg=page.querySelector("#franchiseIngredientMessage");
+   const {error}=await supabaseClient.from("franchise_ingredients").insert({name:String(fd.get("name")).trim(),unit:fd.get("unit"),standard_unit_cost:Number(fd.get("standard_unit_cost")),actual_unit_cost:fd.get("actual_unit_cost")===""?null:Number(fd.get("actual_unit_cost")),notes:String(fd.get("notes")||"").trim()||null});
+   if(error){msg.textContent="Gagal menambah bahan: "+error.message;return;}notify("Bahan franchise ditambahkan.");loadFranchiseSetup("ingredients");
+  });
+ }
+ if(tab==="products"){
+  page.querySelectorAll("[data-edit-franchise-product]").forEach(btn=>btn.addEventListener("click",()=>openFranchiseProductEditor(products.find(x=>x.id===btn.dataset.editFranchiseProduct),ingredients,recipeItems)));
+  page.querySelector("#franchiseProductAdd").addEventListener("submit",async e=>{
+   e.preventDefault();const fd=new FormData(e.currentTarget),msg=page.querySelector("#franchiseProductMessage");
+   const {error}=await supabaseClient.from("franchise_products").insert({name:String(fd.get("name")).trim(),official_hpp:Number(fd.get("official_hpp")),notes:String(fd.get("notes")||"").trim()||null});
+   if(error){msg.textContent="Gagal menambah menu: "+error.message;return;}notify("Menu franchise ditambahkan.");loadFranchiseSetup("products");
+  });
+ }
+}
+
+function openFranchiseProductEditor(product,ingredients,recipeItems){
+ const host=document.querySelector("#franchiseEditorHost");if(!host||!product)return;
+ let items=recipeItems.filter(x=>x.product_id===product.id).map(x=>({ingredient_id:x.ingredient_id,quantity:String(x.quantity),unit:x.unit,standard_line_cost:String(x.standard_line_cost),notes:x.notes||""}));
+ if(!items.length)items=[{ingredient_id:"",quantity:"",unit:"gram",standard_line_cost:"0",notes:""}];
+ const opts='<option value="">Pilih bahan franchise</option>'+ingredients.filter(x=>x.is_active).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+' ('+escapeHtml(x.unit)+')</option>').join("");
+ const overlay=document.createElement("div");overlay.className="editor-backdrop recipe-editor-backdrop";
+ overlay.innerHTML='<form class="recipe-editor" id="franchiseProductEditor"><div class="editor-heading"><div><div class="eyebrow">FRANCHISE SETUP</div><h2>'+escapeHtml(product.name)+'</h2><p>Edit standar HPP dan komposisi resep franchise.</p></div><button type="button" class="icon-close" data-close-franchise>×</button></div><label>HPP dokumen (Rp)<input name="official_hpp" type="number" min="0" step="1" value="'+Number(product.official_hpp)+'" required></label><label>Catatan<input name="notes" maxlength="240" value="'+escapeHtml(product.notes||"")+'"></label><div class="recipe-lines-heading"><div><h3>Komposisi bahan</h3><p>Biaya baris mengikuti dokumen franchise; harga aktual diatur di Master Bahan.</p></div><button type="button" class="secondary-button" id="addFranchiseLine">＋ Tambah bahan</button></div><div id="franchiseRecipeRows"></div><div class="editor-actions"><button type="button" class="secondary-button" data-close-franchise>Batal</button><button type="submit" class="primary-button" id="saveFranchiseRecipe">Simpan perubahan</button></div><p class="editor-message" id="franchiseRecipeMessage"></p></form>';
+ document.body.appendChild(overlay);document.body.classList.add("recipe-editor-open");
+ const rows=overlay.querySelector("#franchiseRecipeRows");
+ const render=()=>{rows.innerHTML=items.map((x,i)=>'<div class="recipe-line" data-franchise-line="'+i+'"><label class="recipe-ingredient-field"><span>Bahan</span><select class="franchise-line-ingredient">'+opts+'</select></label><label class="recipe-quantity-field"><span>Takaran</span><input class="franchise-line-quantity" type="number" min="0.001" step="any" value="'+escapeHtml(x.quantity)+'" required></label><label class="recipe-unit-field"><span>Satuan</span><input class="franchise-line-unit" value="'+escapeHtml(x.unit||"")+'" readonly></label><label class="recipe-quantity-field"><span>Biaya standar (Rp)</span><input class="franchise-line-cost" type="number" min="0" step="1" value="'+escapeHtml(x.standard_line_cost)+'" required></label><button type="button" class="remove-recipe-line">×</button></div>').join("");
+  rows.querySelectorAll(".recipe-line").forEach((row,i)=>{const sel=row.querySelector("select");sel.value=items[i].ingredient_id||"";sel.onchange=()=>{const ing=ingredients.find(x=>x.id===sel.value);items[i].ingredient_id=sel.value;items[i].unit=ing?.unit||"";row.querySelector(".franchise-line-unit").value=ing?.unit||"";};row.querySelector(".franchise-line-quantity").oninput=e=>items[i].quantity=e.target.value;row.querySelector(".franchise-line-cost").oninput=e=>items[i].standard_line_cost=e.target.value;row.querySelector(".remove-recipe-line").onclick=()=>{if(items.length>1){items.splice(i,1);render();}};});
+ };
+ const close=()=>{overlay.remove();document.body.classList.remove("recipe-editor-open");};
+ overlay.querySelectorAll("[data-close-franchise]").forEach(b=>b.onclick=close);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+ overlay.querySelector("#addFranchiseLine").onclick=()=>{items.push({ingredient_id:"",quantity:"1",unit:"gram",standard_line_cost:"0"});render();};
+ render();
+ overlay.querySelector("#franchiseProductEditor").onsubmit=async e=>{
+  e.preventDefault();const button=overlay.querySelector("#saveFranchiseRecipe"),msg=overlay.querySelector("#franchiseRecipeMessage"),fd=new FormData(e.currentTarget);
+  const payload=items.map(x=>({product_id:product.id,ingredient_id:x.ingredient_id,quantity:Number(x.quantity),unit:x.unit,standard_line_cost:Number(x.standard_line_cost)}));
+  if(payload.some(x=>!x.ingredient_id||!x.unit||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.standard_line_cost)||x.standard_line_cost<0)){msg.textContent="Lengkapi bahan, takaran, satuan, dan biaya setiap baris.";return;}
+  if(new Set(payload.map(x=>x.ingredient_id)).size!==payload.length){msg.textContent="Satu bahan hanya boleh muncul sekali. Gabungkan takarannya jika digunakan lebih dari satu kali.";return;}
+  button.disabled=true;button.textContent="Menyimpan...";
+  try{
+   const productUpdate=await supabaseClient.from("franchise_products").update({official_hpp:Number(fd.get("official_hpp")),notes:String(fd.get("notes")||"").trim()||null,updated_at:new Date().toISOString()}).eq("id",product.id);
+   if(productUpdate.error)throw productUpdate.error;
+   const existing=recipeItems.filter(x=>x.product_id===product.id);
+   const saved=await supabaseClient.from("franchise_recipe_items").upsert(payload,{onConflict:"product_id,ingredient_id"});
+   if(saved.error)throw saved.error;
+   const keep=new Set(payload.map(x=>x.ingredient_id));
+   for(const old of existing){if(!keep.has(old.ingredient_id)){const del=await supabaseClient.from("franchise_recipe_items").delete().eq("id",old.id);if(del.error)throw del.error;}}
+   notify("Standar menu dan resep franchise disimpan.");close();loadFranchiseSetup("products");
+  }catch(error){msg.textContent="Gagal menyimpan: "+error.message;button.disabled=false;button.textContent="Simpan perubahan";}
+ };
+}
+
 async function loadSettings(){
  const page=document.querySelector("#pageContent");
  if(currentRole!=="owner"){page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">DRINKFLOW SETTINGS</div><h1>Settings</h1><p>Pengaturan akun hanya tersedia untuk Owner.</p></div></div><div class="panel"><h2>Akses Owner diperlukan</h2></div>';return;}
@@ -1324,7 +1424,7 @@ async function openPayrollDetail(periodId){
 function navigate(view){
  const cashierAllowedViews=["overview","pos","orders","salesHistory","expenses"];
  if(currentRole!=="owner"&&!cashierAllowedViews.includes(view)){notify("Menu ini hanya tersedia untuk Owner.");return;}
- if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
+ if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="franchiseSetup"){loadFranchiseSetup();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
 document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
 document.querySelector("#enableOrderNotifications")?.addEventListener("click",enableOrderBrowserNotifications);
