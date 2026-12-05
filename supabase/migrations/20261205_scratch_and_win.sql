@@ -1,5 +1,7 @@
 -- MATCHABOY Scratch & Win
 begin;
+alter table public.orders add column if not exists discount_amount numeric(14,2) not null default 0;
+
 create table if not exists public.scratch_campaigns (
  id uuid primary key default gen_random_uuid(), name text not null, slug text not null unique,
  starts_at timestamptz not null, ends_at timestamptz not null,
