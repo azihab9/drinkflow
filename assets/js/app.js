@@ -626,6 +626,9 @@ function toggleCartSheet(open){
 function changeQty(id,delta){const item=posState.cart.find(x=>x.product.id===id);if(!item)return;item.quantity+=delta;if(item.quantity<=0)posState.cart=posState.cart.filter(x=>x.product.id!==id);renderCart();}
 async function submitSale(){
  if(!posState.cart.length)return;
+ const voucherCode=document.querySelector("#scratchVoucherCode")?.value.trim();
+ const voucherPhone=document.querySelector("#scratchVoucherPhone")?.value.trim();
+ if(voucherCode&&!voucherPhone){notify("Nomor HP peserta wajib diisi untuk menggunakan voucher.");return;}
  const button=document.querySelector("#checkoutButton");button.disabled=true;button.textContent="Menyimpan pesanan...";
  try{
   const payload={p_channel_code:posState.channel.code,p_payment_method:document.querySelector("#paymentMethod").value,p_items:posState.cart.map(x=>({product_id:x.product.id,quantity:x.quantity})),p_notes:document.querySelector("#saleNotes").value.trim()||null};
@@ -633,10 +636,7 @@ async function submitSale(){
   if(createError)throw createError;
   const orderId=typeof created==="string"?created:(created?.order_id||created?.id||created?.sale_id);
   if(!orderId){notify("Pesanan tersimpan, tetapi ID transaksi tidak diterima. Periksa Orders untuk memastikan statusnya.");await loadOrders(true);return;}
-  const voucherCode=document.querySelector("#scratchVoucherCode")?.value.trim();
-  const voucherPhone=document.querySelector("#scratchVoucherPhone")?.value.trim();
   if(voucherCode){
-   if(!voucherPhone)throw new Error("Nomor HP peserta wajib diisi untuk menggunakan voucher.");
    button.textContent="Memvalidasi voucher...";
    const {data:voucher,error:voucherError}=await supabaseClient.rpc("scratch_apply_voucher",{p_order_id:orderId,p_code:voucherCode,p_phone:voucherPhone});
    if(voucherError||!voucher?.success){
