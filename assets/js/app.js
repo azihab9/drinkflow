@@ -663,6 +663,7 @@ async function submitSale(){
   console.error("DrinkFlow checkout:",error);
   if(button){button.disabled=false;button.textContent="Konfirmasi pesanan & pembayaran";}
  }
+}
 
 async function loadOrderCreatorMap(orders){
  const ids=[...new Set((orders||[]).map(o=>o.created_by).filter(Boolean))];
