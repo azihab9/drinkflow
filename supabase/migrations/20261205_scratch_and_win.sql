@@ -53,7 +53,7 @@ returns text language sql immutable as $$
   when left(value,1)='8' then '0'||value
   else value
  end from digits
-$;
+$$;
 
 create or replace function public.scratch_claim(p_campaign_slug text,p_phone text)
 returns jsonb language plpgsql security definer set search_path=public as $$
