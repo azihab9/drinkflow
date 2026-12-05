@@ -92,7 +92,7 @@ document.querySelector("#cashierLoginForm").addEventListener("submit",async even
 });
 document.querySelector("#logoutButton").addEventListener("click",async()=>{try{sessionStorage.removeItem("drinkflow:lastView");}catch(error){}if(orderRealtimeChannel){await supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}await supabaseClient.auth.signOut();appShell.hidden=true;authGate.hidden=false;});
 
-const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",salesHistory:"Riwayat Penjualan",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",franchiseSetup:"Franchise Setup",settings:"Settings"};
+const labels={overview:"Overview",pos:"Point of Sale",orders:"Orders",salesHistory:"Riwayat Penjualan",products:"Products",productPerformance:"Product Performance",inventory:"Inventory",purchasing:"Purchasing",expenses:"Expenses",finance:"Finance",reports:"Reports",costRecipe:"Cost & Recipe",franchiseSetup:"Franchise Setup",scratchCampaigns:"Scratch & Win",settings:"Settings"};
 
 function updateOrderNotificationBadge(count){
  const badge=document.querySelector("#orderNotificationBadge");
@@ -1435,10 +1435,48 @@ async function openPayrollDetail(periodId){
 }
 
 
+async function loadScratchCampaigns(){
+ const page=document.querySelector("#pageContent");
+ page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY · PROMOTION</div><h1>Scratch & Win</h1><p>Buat campaign CFD, atur kuota hadiah, dan pantau voucher.</p></div></div><section class="panel"><div class="panel-heading"><div><h2>Buat campaign baru</h2><p>Gunakan satu link bersama untuk semua peserta.</p></div></div><form id="scratchCampaignForm" class="settings-form"><label>Nama campaign<input name="name" required placeholder="MATCHABOY CFD Desember"></label><label>Slug link<input name="slug" required pattern="[a-z0-9-]+" placeholder="cfd-desember-2026"></label><div class="form-grid"><label>Mulai<input name="starts" type="datetime-local" required></label><label>Berakhir<input name="ends" type="datetime-local" required></label></div><label>Batas peserta<input name="limit" type="number" min="1" step="1" required value="100"></label><label>Daftar hadiah <small>Format setiap baris: Nama hadiah | nominal diskon | jumlah pemenang</small><textarea name="prizes" rows="4" required placeholder="Voucher 2K | 2000 | 3&#10;Voucher 5K | 5000 | 2"></textarea></label><button class="primary-button" type="submit">Buat campaign</button><p class="muted" id="scratchFormMessage"></p></form></section><section class="panel"><div class="panel-heading"><div><h2>Campaign tersimpan</h2><p>Link publik dan ringkasan voucher.</p></div><button class="secondary-button" id="refreshScratchCampaigns">Refresh</button></div><div id="scratchCampaignList">Memuat campaign...</div></section>';
+ const form=page.querySelector("#scratchCampaignForm"),msg=page.querySelector("#scratchFormMessage");
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const f=new FormData(form);const lines=String(f.get("prizes")||"").split(/\n/).map(x=>x.trim()).filter(Boolean);
+  const prizes=lines.map(line=>{const parts=line.split("|").map(x=>x.trim());if(parts.length!==3||!parts[0]||!Number.isFinite(Number(parts[1]))||Number(parts[1])<=0||!Number.isInteger(Number(parts[2]))||Number(parts[2])<0)throw new Error("Format hadiah salah. Gunakan: Nama | nominal | jumlah.");return {prize_name:parts[0],discount_amount:Number(parts[1]),quantity:Number(parts[2])};});
+  if(!prizes.length) {msg.textContent="Minimal satu hadiah harus diisi.";return;}
+  const starts=new Date(f.get("starts")),ends=new Date(f.get("ends"));if(!(ends>starts)){msg.textContent="Waktu berakhir harus setelah waktu mulai.";return;}
+  const button=form.querySelector("button[type=submit]");button.disabled=true;msg.textContent="Menyimpan campaign...";
+  try{
+   const {data:campaign,error}=await supabaseClient.from("scratch_campaigns").insert({name:String(f.get("name")).trim(),slug:String(f.get("slug")).trim().toLowerCase(),starts_at:starts.toISOString(),ends_at:ends.toISOString(),participant_limit:Number(f.get("limit")),created_by:(await supabaseClient.auth.getUser()).data.user.id,is_active:true}).select().single();
+   if(error)throw error;
+   const {error:prizeError}=await supabaseClient.from("scratch_prizes").insert(prizes.map(p=>({...p,campaign_id:campaign.id})));
+   if(prizeError){await supabaseClient.from("scratch_campaigns").delete().eq("id",campaign.id);throw prizeError;}
+   notify("Campaign berhasil dibuat.");form.reset();await loadScratchCampaigns();
+  }catch(error){msg.textContent="Gagal membuat campaign: "+error.message;button.disabled=false;}
+ });
+ page.querySelector("#refreshScratchCampaigns").onclick=loadScratchCampaigns;
+ const {data:campaigns,error}=await supabaseClient.from("scratch_campaigns").select("*").order("created_at",{ascending:false});
+ const host=page.querySelector("#scratchCampaignList");if(error){host.textContent="Gagal memuat: "+error.message;return;}
+ if(!campaigns?.length){host.innerHTML='<p class="muted">Belum ada campaign.</p>';return;}
+ const ids=campaigns.map(c=>c.id);
+ const [participants,vouchers]=await Promise.all([
+  supabaseClient.from("scratch_participants").select("campaign_id,outcome").in("campaign_id",ids),
+  supabaseClient.from("scratch_vouchers").select("campaign_id,status,code,discount_amount").in("campaign_id",ids)
+ ]);
+ if(participants.error||vouchers.error){host.textContent="Gagal memuat statistik: "+(participants.error?.message||vouchers.error?.message);return;}
+ host.innerHTML=campaigns.map(c=>{
+  const people=(participants.data||[]).filter(x=>x.campaign_id===c.id),vs=(vouchers.data||[]).filter(x=>x.campaign_id===c.id);
+  const link=location.origin+location.pathname.replace(/[^/]*$/,"")+"scratch.html?campaign="+encodeURIComponent(c.slug);
+  const start=new Date(c.starts_at).toLocaleString("id-ID"),end=new Date(c.ends_at).toLocaleString("id-ID");
+  return '<article class="order-card"><div class="order-card-top"><div><strong>'+escapeHtml(c.name)+'</strong><small>'+escapeHtml(c.slug)+' · '+start+' – '+end+'</small></div><span class="order-status '+(c.is_active?'completed':'cancelled')+'">'+(c.is_active?'Aktif':'Nonaktif')+'</span></div><div class="order-totals"><span>Peserta <b>'+people.length+'/'+c.participant_limit+'</b></span><span>Pemenang <b>'+vs.length+'</b></span><span>Voucher ditebus <b>'+vs.filter(x=>x.status==="redeemed").length+'</b></span></div><div class="order-card-bottom"><a class="secondary-button" href="'+escapeHtml(link)+'" target="_blank" rel="noopener">Buka link peserta ↗</a><button class="secondary-button" data-copy-scratch="'+escapeHtml(link)+'">Salin link</button><button class="secondary-button" data-toggle-scratch="'+c.id+'" data-active="'+c.is_active+'">'+(c.is_active?'Nonaktifkan':'Aktifkan')+'</button></div></article>';
+ }).join("");
+ host.querySelectorAll("[data-copy-scratch]").forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(b.dataset.copyScratch);notify("Link campaign disalin.");});
+ host.querySelectorAll("[data-toggle-scratch]").forEach(b=>b.onclick=async()=>{const active=b.dataset.active==="true";const {error}=await supabaseClient.from("scratch_campaigns").update({is_active:!active}).eq("id",b.dataset.toggleScratch);if(error)notify("Gagal mengubah status: "+error.message);else loadScratchCampaigns();});
+}
+
 function navigate(view){
  const cashierAllowedViews=["overview","pos","orders","salesHistory","expenses"];
  if(currentRole!=="owner"&&!cashierAllowedViews.includes(view)){notify("Menu ini hanya tersedia untuk Owner.");return;}
- if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="franchiseSetup"){loadFranchiseSetup();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
+ if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="franchiseSetup"){loadFranchiseSetup();return;}if(view==="scratchCampaigns"){loadScratchCampaigns();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
 document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
 document.querySelector("#enableOrderNotifications")?.addEventListener("click",enableOrderBrowserNotifications);
