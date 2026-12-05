@@ -1557,6 +1557,12 @@ function navigate(view){
  if(view!=="pos")cleanupPOSOverlays();try{sessionStorage.setItem("drinkflow:lastView",view);}catch(error){}document.querySelector("#breadcrumbTitle").textContent=labels[view]||"Overview";document.querySelectorAll(".df-top-tabs [data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelectorAll(".nav-link[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));document.querySelector("#sidebar").classList.remove("open");if(view==="products"){loadProducts();return;}if(view==="productPerformance"){loadProductPerformance();return;}if(view==="pos"){loadPOS();return;}if(view==="orders"){loadOrders();return;}if(view==="salesHistory"){loadSalesHistory();return;}if(view==="purchasing"){loadPurchasing();return;}if(view==="inventory"){loadInventory();return;}if(view==="costRecipe"){loadCostRecipe();return;}if(view==="franchiseSetup"){loadFranchiseSetup();return;}if(view==="scratchCampaigns"){loadScratchCampaigns();return;}if(view==="overview"){loadOverview();return;}if(view==="reports"){loadReports();return;}if(view==="expenses"){loadExpenses();return;}if(view==="finance"){loadFinance();return;}if(view==="payroll"){loadPayroll();return;}if(view==="settings"){loadSettings();return;}if(view!=="overview"){notify((labels[view]||view)+" module sedang disiapkan.");return;}}
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
 document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
+document.addEventListener("click",event=>{
+ const sidebar=document.querySelector("#sidebar"),menuButton=document.querySelector("#mobileMenu");
+ if(!sidebar?.classList.contains("open"))return;
+ if(sidebar.contains(event.target)||menuButton?.contains(event.target))return;
+ if(window.matchMedia("(max-width:760px)").matches)sidebar.classList.remove("open");
+});
 document.querySelector("#enableOrderNotifications")?.addEventListener("click",enableOrderBrowserNotifications);
 if(initSupabase()){
  supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){appShell.hidden=true;authGate.hidden=false;}});
