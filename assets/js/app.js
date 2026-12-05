@@ -627,8 +627,6 @@ function changeQty(id,delta){const item=posState.cart.find(x=>x.product.id===id)
 async function submitSale(){
  if(!posState.cart.length)return;
  const voucherCode=document.querySelector("#scratchVoucherCode")?.value.trim();
- const voucherPhone=document.querySelector("#scratchVoucherPhone")?.value.trim();
- if(voucherCode&&!voucherPhone){notify("Nomor HP peserta wajib diisi untuk menggunakan voucher.");return;}
  const button=document.querySelector("#checkoutButton");button.disabled=true;button.textContent="Menyimpan pesanan...";
  try{
   const payload={p_channel_code:posState.channel.code,p_payment_method:document.querySelector("#paymentMethod").value,p_items:posState.cart.map(x=>({product_id:x.product.id,quantity:x.quantity})),p_notes:document.querySelector("#saleNotes").value.trim()||null};
