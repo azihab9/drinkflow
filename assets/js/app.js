@@ -707,11 +707,11 @@ async function submitSale(){
     throw new Error(reason+cancelNote);
    }
   }
-  posState.cart=[];
   button.textContent="Mengonfirmasi pembayaran...";
-  const {data:confirmed,error:confirmError}=await supabaseClient.rpc("confirm_sale_payment",{p_order_id:orderId});
-  if(confirmError||!confirmed?.success){
-   notify("Pesanan tersimpan, tetapi konfirmasi pembayaran belum berhasil. Periksa Orders sebelum mencoba lagi.");
+  const confirmation=await confirmSalePaymentSafely(orderId);
+  if(!confirmation.success){
+   posState.cart=[];
+   notify("Pesanan sudah tersimpan, tetapi pembayaran belum terkonfirmasi. Jangan buat pesanan ulang. Owner dapat mencoba konfirmasi kembali dari menu Orders.");
    await loadOrders(true);return;
   }
   posState.cart=[];
@@ -903,15 +903,33 @@ async function cancelOrder(orderId,isCompleted,button){
  }catch(error){notify("Gagal membatalkan pesanan: "+error.message);button.disabled=false;button.textContent="Batalkan pesanan";}
 }
 
-async function confirmPayment(orderId,button){
- if(!await dfConfirm({title:"Konfirmasi pembayaran?",message:"Pastikan pembayaran benar-benar sudah diterima sebelum transaksi diselesaikan.",confirmText:"Ya, konfirmasi"}))return;
- button.disabled=true;button.textContent="Mengonfirmasi...";
- try{
-  const {data,error}=await supabaseClient.rpc("confirm_sale_payment",{p_order_id:orderId});
+async function confirmSalePaymentSafely(orderId){
+ // Recheck first so a retry after a network timeout cannot create duplicate cash entries.
+ const readOrder=async()=>{
+  const {data,error}=await supabaseClient.from("orders").select("id,order_status").eq("id",orderId).maybeSingle();
   if(error)throw error;
-  if(!data?.success)throw new Error("Konfirmasi tidak berhasil.");
-  notify("Pembayaran berhasil dikonfirmasi.");await loadOrders();
- }catch(error){notify("Gagal konfirmasi: "+error.message);button.disabled=false;button.textContent="Konfirmasi pembayaran";}
+  if(!data)throw new Error("Transaksi tidak ditemukan atau akses tidak tersedia.");
+  return data.order_status;
+ };
+ let status=await readOrder();
+ if(status==="completed")return {success:true,alreadyCompleted:true};
+ if(status!=="pending")throw new Error("Status transaksi saat ini: "+status+". Konfirmasi hanya dapat dilakukan untuk transaksi Menunggu.");
+ const {data,error}=await supabaseClient.rpc("confirm_sale_payment",{p_order_id:orderId});
+ if(!error&&data?.success)return {success:true,alreadyCompleted:false};
+ // RPC may have committed even when the browser lost its response. Verify before offering another attempt.
+ status=await readOrder();
+ if(status==="completed")return {success:true,alreadyCompleted:true};
+ throw error||new Error(data?.message||"Konfirmasi belum berhasil. Status transaksi masih "+status+".");
+}
+
+async function confirmPayment(orderId,button){
+ if(!await dfConfirm({title:"Konfirmasi pembayaran?",message:"Pastikan pembayaran benar-benar sudah diterima sebelum transaksi diselesaikan. Jika sebelumnya konfirmasi timeout, sistem akan memeriksa status terbaru agar tidak mencatat kas dua kali.",confirmText:"Ya, konfirmasi"}))return;
+ button.disabled=true;button.textContent="Memeriksa pembayaran...";
+ try{
+  const result=await confirmSalePaymentSafely(orderId);
+  notify(result.alreadyCompleted?"Transaksi ternyata sudah selesai. Tidak ada pencatatan kas tambahan.":"Pembayaran berhasil dikonfirmasi dan dicatat.");
+  await loadOrders();
+ }catch(error){notify("Gagal konfirmasi: "+(error?.message||"Terjadi kesalahan."));button.disabled=false;button.textContent="Konfirmasi pembayaran";}
 }
 
 
