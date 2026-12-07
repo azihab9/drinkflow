@@ -63,9 +63,9 @@
         <div class="form-label">Terima pesanan</div>
         <div class="choice-row"><label class="choice"><input type="radio" name="fulfillment_type" value="pickup" checked><span><b>Pickup</b><small>Ambil di outlet</small></span></label><label class="choice" id="deliveryChoice"><input type="radio" name="fulfillment_type" value="delivery"><span><b>Delivery</b><small>Antar ke alamatmu</small></span></label></div>
         <div id="deliveryFields" hidden>
-          <label>Zona pengiriman<select name="zone_id" id="zoneSelect"><option value="">Pilih zona</option></select></label>
-          <label>Alamat lengkap<textarea name="delivery_address" rows="3" maxlength="500" placeholder="Nama jalan, nomor rumah, patokan..."></textarea></label>
-          <p class="field-hint" id="deliveryFeeHint">Biaya pengiriman dihitung berdasarkan zona.</p>
+          <label>Alamat lengkap<textarea name="delivery_address" rows="3" maxlength="500" placeholder="Nama jalan, nomor rumah, kelurahan, dan patokan..."></textarea></label>
+          <button class="text-button" type="button" id="checkDeliveryQuote">Cek jarak & ongkir</button>
+          <p class="field-hint" id="deliveryFeeHint">Masukkan alamat lengkap, lalu cek jarak dan ongkir.</p>
         </div>
         <div class="form-label">Pembayaran</div>
         <div class="choice-row"><label class="choice"><input type="radio" name="payment_method" value="cash" checked><span><b>Cash</b><small>Bayar saat menerima</small></span></label><label class="choice"><input type="radio" name="payment_method" value="qris"><span><b>QRIS</b><small>Verifikasi manual</small></span></label></div>
