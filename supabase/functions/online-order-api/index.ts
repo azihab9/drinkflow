@@ -84,6 +84,34 @@ Deno.serve(async (req) => {
     const action = String(body.action || "");
     if (action !== "quote" && action !== "create") return json(400, { error: "Aksi tidak dikenal." });
 
+    // Supabase's edge gateway supplies the client address in forwarding headers.
+    const forwardedFor = req.headers.get("x-forwarded-for");
+    const clientIp = (forwardedFor?.split(",")[0] || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "").trim();
+    if (!clientIp || clientIp.length > 64) {
+      return json(503, { error: "Tidak dapat memverifikasi koneksi. Coba lagi." });
+    }
+    const rateKeyBytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`drinkflow-online-api-v1|${clientIp}`),
+    );
+    const rateKeyHash = Array.from(new Uint8Array(rateKeyBytes), b => b.toString(16).padStart(2, "0")).join("");
+    const rateLimit = action === "quote"
+      ? { limit: 15, windowSeconds: 60 }
+      : { limit: 5, windowSeconds: 900 };
+    const { data: allowed, error: rateError } = await admin.rpc("online_order_rate_limit", {
+      p_key_hash: rateKeyHash,
+      p_action: action,
+      p_limit: rateLimit.limit,
+      p_window_seconds: rateLimit.windowSeconds,
+    });
+    if (rateError) {
+      console.error("Online API rate limiter failed:", rateError.message);
+      return json(503, { error: "Layanan pemesanan sedang sibuk. Coba lagi." });
+    }
+    if (allowed !== true) {
+      return json(429, { error: "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi." });
+    }
+
     const fulfillment = String(body.p_fulfillment_type || "");
     if (action === "create") {
       if (!Array.isArray(body.p_items) || body.p_items.length < 1 || body.p_items.length > 30) {
