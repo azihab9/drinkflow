@@ -172,6 +172,7 @@ declare
   v_delivery_fee numeric(14,2) := 0;
   v_zone_min_order numeric(14,2) := 0;
   v_total numeric(14,2);
+  v_recent_count integer := 0;
   v_order_id uuid;
   v_order_number text;
   v_seen uuid[] := array[]::uuid[];
@@ -215,6 +216,13 @@ begin
   if found then
     return jsonb_build_object('success', true, 'order_id', v_order_id, 'order_number', v_order_number, 'duplicate_request', true);
   end if;
+
+  select count(*) into v_recent_count
+  from public.orders
+  where is_online_order = true
+    and customer_phone = regexp_replace(p_customer_phone,'[^0-9+]', '', 'g')
+    and created_at >= now() - interval '15 minutes';
+  if v_recent_count >= 5 then raise exception 'Terlalu banyak pesanan dalam waktu singkat. Coba lagi beberapa menit.'; end if;
 
   select id into v_offline_channel
   from public.sales_channels where lower(code) = 'offline' and is_active = true limit 1;
