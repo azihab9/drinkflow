@@ -19,3 +19,18 @@ where not exists (
 -- Prevent direct browser calls from bypassing server-side route validation.
 revoke all on function public.online_order_create(uuid,text,text,text,uuid,text,text,text,jsonb) from anon, authenticated;
 grant execute on function public.online_order_create(uuid,text,text,text,uuid,text,text,text,jsonb) to service_role;
+
+-- Cache geocoding and route results so quote + checkout do not repeatedly
+-- query the public OSM services for the same address.
+create table if not exists public.online_delivery_route_cache (
+  address_hash text primary key,
+  normalized_address text not null,
+  destination_lat double precision not null,
+  destination_lon double precision not null,
+  distance_km numeric(8,3) not null,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+alter table public.online_delivery_route_cache enable row level security;
+revoke all on public.online_delivery_route_cache from anon, authenticated;
+grant select, insert, update, delete on public.online_delivery_route_cache to service_role;
