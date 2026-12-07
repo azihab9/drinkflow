@@ -20,7 +20,7 @@ const OSRM = "https://router.project-osrm.org/route/v1/driving";
 
 
 async function routeForAddress(address: string) {
-  const clean = address.trim().replace(/\\s+/g, " ");
+  const clean = address.trim().replace(/\s+/g, " ");
   if (clean.length < 8 || clean.length > 500) throw new Error("Masukkan alamat lengkap minimal 8 karakter.");
   const hashBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean.toLowerCase()));
   const addressHash = Array.from(new Uint8Array(hashBytes), b => b.toString(16).padStart(2, "0")).join("");
@@ -36,12 +36,15 @@ async function routeForAddress(address: string) {
   const query = new URLSearchParams({ q: clean + ", Padangsidimpuan, Sumatera Utara, Indonesia", format: "jsonv2", limit: "1", countrycodes: "id" });
   const geoResponse = await fetch(`${NOMINATIM}?${query}`, {
     headers: { "User-Agent": "DrinkFlow-MATCHABOY-OnlineOrdering/1.0 (delivery distance estimate)" },
+    signal: AbortSignal.timeout(8000),
   });
   if (!geoResponse.ok) throw new Error("Layanan pencarian alamat sedang tidak tersedia. Coba lagi.");
   const places = await geoResponse.json();
   if (!Array.isArray(places) || !places[0]) throw new Error("Alamat belum ditemukan. Tambahkan nama jalan, kelurahan, dan patokan.");
   const destination = { lat: Number(places[0].lat), lon: Number(places[0].lon) };
-  const routeResponse = await fetch(`${OSRM}/${ORIGIN.lon},${ORIGIN.lat};${destination.lon},${destination.lat}?overview=false&alternatives=false&steps=false`);
+  const routeResponse = await fetch(`${OSRM}/${ORIGIN.lon},${ORIGIN.lat};${destination.lon},${destination.lat}?overview=false&alternatives=false&steps=false`, {
+    signal: AbortSignal.timeout(8000),
+  });
   if (!routeResponse.ok) throw new Error("Rute jalan tidak dapat dihitung saat ini. Coba lagi.");
   const routeData = await routeResponse.json();
   const route = routeData?.routes?.[0];
@@ -67,12 +70,35 @@ function deliveryFee(km: number) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "Method tidak didukung." });
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (contentLength > 16_384) return json(413, { error: "Permintaan terlalu besar." });
   try {
-    const body = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 16_384) {
+      return json(413, { error: "Permintaan terlalu besar." });
+    }
+    const body = JSON.parse(rawBody);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json(400, { error: "Format permintaan tidak valid." });
+    }
     const action = String(body.action || "");
     if (action !== "quote" && action !== "create") return json(400, { error: "Aksi tidak dikenal." });
 
     const fulfillment = String(body.p_fulfillment_type || "");
+    if (action === "create") {
+      if (!Array.isArray(body.p_items) || body.p_items.length < 1 || body.p_items.length > 30) {
+        return json(400, { error: "Keranjang pesanan tidak valid." });
+      }
+      if (typeof body.p_notes === "string" && body.p_notes.length > 500) {
+        return json(400, { error: "Catatan maksimal 500 karakter." });
+      }
+      if (typeof body.p_customer_name !== "string" || body.p_customer_name.trim().length > 100) {
+        return json(400, { error: "Nama pelanggan tidak valid." });
+      }
+      if (typeof body.p_customer_phone !== "string" || body.p_customer_phone.length > 24) {
+        return json(400, { error: "Nomor WhatsApp tidak valid." });
+      }
+    }
     if (action === "create" && fulfillment === "pickup") {
       const { action: _action, address: _address, ...rpcPayload } = body;
       const { data, error } = await admin.rpc("online_order_create", {
@@ -105,6 +131,10 @@ Deno.serve(async (req) => {
     if (error) throw error;
     return json(200, { ...data, distance_km: Number(route.distanceKm.toFixed(2)), delivery_fee: fee });
   } catch (error) {
+    if (error instanceof SyntaxError) return json(400, { error: "Format JSON tidak valid." });
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      return json(503, { error: "Layanan perhitungan rute sedang lambat. Coba lagi." });
+    }
     return json(400, { error: error instanceof Error ? error.message : "Permintaan gagal." });
   }
 });
