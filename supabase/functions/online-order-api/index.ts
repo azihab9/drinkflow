@@ -20,8 +20,19 @@ const OSRM = "https://router.project-osrm.org/route/v1/driving";
 
 
 async function routeForAddress(address: string) {
-  const clean = address.trim();
+  const clean = address.trim().replace(/\\s+/g, " ");
   if (clean.length < 8 || clean.length > 500) throw new Error("Masukkan alamat lengkap minimal 8 karakter.");
+  const hashBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean.toLowerCase()));
+  const addressHash = Array.from(new Uint8Array(hashBytes), b => b.toString(16).padStart(2, "0")).join("");
+  const { data: cached } = await admin.from("online_delivery_route_cache")
+    .select("destination_lat,destination_lon,distance_km,expires_at")
+    .eq("address_hash", addressHash).maybeSingle();
+  if (cached && new Date(cached.expires_at).getTime() > Date.now()) {
+    return {
+      distanceKm: Number(cached.distance_km),
+      destination: { lat: Number(cached.destination_lat), lon: Number(cached.destination_lon) },
+    };
+  }
   const query = new URLSearchParams({ q: clean + ", Padangsidimpuan, Sumatera Utara, Indonesia", format: "jsonv2", limit: "1", countrycodes: "id" });
   const geoResponse = await fetch(`${NOMINATIM}?${query}`, {
     headers: { "User-Agent": "DrinkFlow-MATCHABOY-OnlineOrdering/1.0 (delivery distance estimate)" },
@@ -36,6 +47,12 @@ async function routeForAddress(address: string) {
   const route = routeData?.routes?.[0];
   if (!route || !Number.isFinite(route.distance)) throw new Error("Rute kendaraan ke alamat ini tidak ditemukan.");
   const distanceKm = route.distance / 1000;
+  await admin.from("online_delivery_route_cache").upsert({
+    address_hash: addressHash, normalized_address: clean,
+    destination_lat: destination.lat, destination_lon: destination.lon,
+    distance_km: Number(distanceKm.toFixed(3)),
+    expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  });
   return { distanceKm, destination };
 }
 
