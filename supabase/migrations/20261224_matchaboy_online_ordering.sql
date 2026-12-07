@@ -170,6 +170,7 @@ declare
   v_product_name text;
   v_subtotal numeric(14,2) := 0;
   v_delivery_fee numeric(14,2) := 0;
+  v_zone_min_order numeric(14,2) := 0;
   v_total numeric(14,2);
   v_order_id uuid;
   v_order_number text;
@@ -197,6 +198,7 @@ begin
     select * into v_zone from public.online_delivery_zones where id = p_zone_id and is_active = true;
     if not found then raise exception 'Zona pengiriman tidak tersedia.'; end if;
     v_delivery_fee := v_zone.delivery_fee;
+    v_zone_min_order := v_zone.min_order;
   else
     p_zone_id := null;
     p_delivery_address := null;
@@ -247,7 +249,7 @@ begin
     v_subtotal := v_subtotal + (v_price * v_qty);
   end loop;
 
-  if v_subtotal < greatest(v_settings.minimum_order, coalesce(v_zone.min_order,0)) then
+  if v_subtotal < greatest(v_settings.minimum_order, v_zone_min_order) then
     raise exception 'Minimum pembelian belum terpenuhi.';
   end if;
   v_total := v_subtotal + v_delivery_fee;
@@ -326,7 +328,7 @@ begin
   if not found then raise exception 'Pesanan online tidak ditemukan.'; end if;
 
   if p_action='verify_payment' then
-    if v_order.payment_status not in ('awaiting_verification','unpaid') then raise exception 'Status pembayaran tidak dapat diverifikasi.'; end if;
+    if v_order.payment_method <> 'qris' or v_order.payment_status <> 'awaiting_verification' then raise exception 'Tidak ada pembayaran QRIS yang menunggu verifikasi.'; end if;
     update public.orders set payment_status='paid',payment_verified_at=now(),order_status='processing',
       fulfillment_status='preparing' where id=p_order_id;
   elsif p_action='reject_payment' then
