@@ -3,7 +3,7 @@ const SUPABASE_KEY="sb_publishable_s3tW5464tBsxroLNt755VA__ylslnOD";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
-const state={products:[],zones:[],settings:{},cart:new Map(),category:"Semua",lastOrder:null};
+const state={products:[],zones:[],settings:{},cart:new Map(),category:"Semua",lastOrder:null,deliveryQuote:null,quotedAddress:""};
 const safeUrl=value=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600);}
@@ -11,8 +11,7 @@ function requestKey(){if(crypto?.randomUUID)return crypto.randomUUID();return "x
 function cartItems(){return [...state.cart.values()];}
 function subtotal(){return cartItems().reduce((sum,item)=>sum+item.price*item.quantity,0);}
 function selectedFulfillment(){return document.querySelector('[name="fulfillment_type"]:checked')?.value||"pickup";}
-function selectedZone(){return state.zones.find(z=>z.id===$("#zoneSelect").value)||null;}
-function deliveryFee(){return selectedFulfillment()==="delivery"?(Number(selectedZone()?.delivery_fee)||0):0;}
+function deliveryFee(){return selectedFulfillment()==="delivery"?(Number(state.deliveryQuote?.delivery_fee)||0):0;}
 function total(){return subtotal()+deliveryFee();}
 function renderCategories(){
  const cats=["Semua",...new Set(state.products.map(p=>p.category).filter(Boolean))];
@@ -48,15 +47,16 @@ function closeModal(id){$(id).hidden=true;if(!document.querySelector(".modal-bac
 function syncFulfillment(){
  const delivery=selectedFulfillment()==="delivery";
  $("#deliveryFields").hidden=!delivery;
- $("#zoneSelect").required=delivery;
- $("#zoneSelect").disabled=!delivery;
  $("#deliveryFields textarea").required=delivery;
- const zone=selectedZone();
- $("#deliveryFeeHint").textContent=zone?"Ongkir "+zone.name+": "+money(zone.delivery_fee)+(Number(zone.min_order)>0?" · Minimum belanja zona "+money(zone.min_order):""):"Pilih zona untuk menghitung ongkir.";
+ const address=$("#checkoutForm [name=delivery_address]").value.trim();
+ if(address!==state.quotedAddress)state.deliveryQuote=null;
+ $("#deliveryFeeHint").textContent=state.deliveryQuote?.serviceable
+  ?"Jarak rute "+state.deliveryQuote.distance_km+" km · Ongkir "+money(state.deliveryQuote.delivery_fee)
+  :"Masukkan alamat lengkap, lalu cek jarak dan ongkir.";
+ $("#checkDeliveryQuote").hidden=!delivery;
  renderCart();
 }
 function renderZones(){
- $("#zoneSelect").innerHTML='<option value="">Pilih zona</option>'+state.zones.map(z=>'<option value="'+z.id+'">'+escapeHtml(z.name)+' · '+money(z.delivery_fee)+'</option>').join("");
  $("#deliveryChoice").hidden=!state.settings.allow_delivery;
  if(!state.settings.allow_pickup){document.querySelector('[name="fulfillment_type"][value="delivery"]').checked=true;document.querySelector('[name="fulfillment_type"][value="pickup"]').disabled=true;}
  if(!state.settings.allow_delivery){document.querySelector('[name="fulfillment_type"][value="delivery"]').disabled=true;}
@@ -82,28 +82,50 @@ $("#checkoutButton").onclick=()=>{closeModal("#cartBackdrop");renderCart();openM
 $("#closeCheckout").onclick=()=>closeModal("#checkoutModal");
 $("#checkoutModal").addEventListener("click",e=>{if(e.target===$("#checkoutModal"))closeModal("#checkoutModal");});
 document.querySelectorAll('[name="fulfillment_type"]').forEach(x=>x.addEventListener("change",syncFulfillment));
-$("#zoneSelect").addEventListener("change",syncFulfillment);
+$("#checkoutForm [name=delivery_address]").addEventListener("input",()=>{state.deliveryQuote=null;state.quotedAddress="";syncFulfillment();});
+$("#checkDeliveryQuote").onclick=async()=>{
+ const address=$("#checkoutForm [name=delivery_address]").value.trim(),hint=$("#deliveryFeeHint"),button=$("#checkDeliveryQuote");
+ if(address.length<8){hint.textContent="Alamat lengkap minimal 8 karakter.";return;}
+ button.disabled=true;button.textContent="Menghitung rute...";
+ try{
+  const {data,error}=await db.functions.invoke("online-order-api",{body:{action:"quote",address}});
+  if(error)throw error;
+  state.deliveryQuote=data;state.quotedAddress=address;
+  hint.textContent=data.serviceable
+   ?"Jarak rute "+data.distance_km+" km · Ongkir "+money(data.delivery_fee)
+   :data.message;
+  renderCart();
+ }catch(error){state.deliveryQuote=null;hint.textContent=error.message||"Gagal menghitung ongkir. Coba lagi.";}
+ finally{button.disabled=false;button.textContent="Cek jarak & ongkir";}
+};
 $("#checkoutForm").addEventListener("change",renderCart);
 $("#checkoutForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,fd=new FormData(form),button=$("#placeOrderButton"),errorEl=$("#checkoutError");
  errorEl.textContent="";
  if(!cartItems().length){errorEl.textContent="Keranjang masih kosong.";return;}
- const fulfillment=String(fd.get("fulfillment_type")),zone=selectedZone();
- if(fulfillment==="delivery"&&!zone){errorEl.textContent="Pilih zona pengiriman.";return;}
- const minOrder=Math.max(Number(state.settings.minimum_order)||0,Number(zone?.min_order)||0);
+ const fulfillment=String(fd.get("fulfillment_type"));
+ const address=String(fd.get("delivery_address")||"").trim();
+ if(fulfillment==="delivery"&&(!state.deliveryQuote?.serviceable||state.quotedAddress!==address)){
+  errorEl.textContent="Cek jarak dan ongkir alamat terlebih dahulu.";return;
+ }
+ const minOrder=Number(state.settings.minimum_order)||0;
  if(subtotal()<minOrder){errorEl.textContent="Minimum belanja "+money(minOrder)+" belum terpenuhi.";return;}
  button.disabled=true;button.textContent="Sending order...";
  try{
   const payload={
+   action:"create",address:fulfillment==="delivery"?address:"",
    p_request_key:requestKey(),p_customer_name:String(fd.get("customer_name")||"").trim(),
    p_customer_phone:String(fd.get("customer_phone")||"").trim(),p_fulfillment_type:fulfillment,
-   p_zone_id:fulfillment==="delivery"?zone.id:null,p_delivery_address:fulfillment==="delivery"?String(fd.get("delivery_address")||"").trim():null,
+   p_zone_id:null,p_delivery_address:fulfillment==="delivery"?address:null,
    p_payment_method:String(fd.get("payment_method")),p_notes:String(fd.get("notes")||"").trim()||null,
    p_items:cartItems().map(x=>({product_id:x.id,quantity:x.quantity}))
   };
-  const {data,error}=await db.rpc("online_order_create",payload);if(error)throw error;
+  const result=fulfillment==="delivery"
+   ?await db.functions.invoke("online-order-api",{body:payload})
+   :await db.rpc("online_order_create",payload);
+  const {data,error}=result;if(error)throw error;
   state.lastOrder={...data,payment_method:payload.p_payment_method,customer_phone:payload.p_customer_phone};
-  state.cart.clear();renderProducts();renderCart();form.reset();syncFulfillment();closeModal("#checkoutModal");
+  state.cart.clear();state.deliveryQuote=null;state.quotedAddress="";renderProducts();renderCart();form.reset();syncFulfillment();closeModal("#checkoutModal");
   $("#successOrderNumber").textContent=data.order_number;
   const qris=payload.p_payment_method==="qris";
   const qrisUrl=safeUrl(state.settings.qris_image_url);
