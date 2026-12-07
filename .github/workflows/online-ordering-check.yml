@@ -9,6 +9,9 @@ on:
       - "online-admin.html"
       - "assets/js/online-order.js"
       - "assets/js/online-admin.js"
+      - "supabase/functions/online-order-api/**"
+      - "supabase/migrations/20261225_route_based_delivery.sql"
+      - "supabase/config.toml"
       - "assets/css/online-order.css"
       - "assets/css/online-admin.css"
       - ".github/workflows/online-ordering-check.yml"
@@ -33,6 +36,14 @@ jobs:
         run: |
           node --check assets/js/online-order.js
           node --check assets/js/online-admin.js
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check route-based ordering Edge Function
+        run: deno check supabase/functions/online-order-api/index.ts
 
       - name: Verify storefront and admin assets
         run: |
