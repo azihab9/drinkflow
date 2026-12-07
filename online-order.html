@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5ed">
+  <meta name="description" content="Pesan MATCHABOY secara online. Pilih menu matcha favoritmu untuk pickup atau delivery.">
+  <title>Order MATCHABOY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/online-order.css?v=20261224-v1">
+</head>
+<body>
+  <header class="store-header">
+    <a class="brand" href="online-order.html" aria-label="MATCHABOY">
+      <span class="brand-mark">M</span><span><b>MATCHABOY</b><small>FRESHLY MADE FOR YOU</small></span>
+    </a>
+    <button class="track-link" id="openTrack">Lacak pesanan</button>
+  </header>
+
+  <main class="store-main">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">A LITTLE MATCHA MOMENT</span>
+        <h1>Your daily<br><em>green ritual.</em></h1>
+        <p>Matcha dibuat fresh, tinggal pilih favoritmu. Bisa pickup atau kami antar ke lokasimu.</p>
+        <a href="#menu" class="hero-cta">Explore the menu <span>↓</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-circle"></div><div class="hero-leaf leaf-one"></div><div class="hero-leaf leaf-two"></div>
+        <div class="hero-cup"><span class="cup-foam"></span><span class="cup-drink"></span><span class="cup-label">MATCHA<br>BOY</span></div>
+        <span class="hero-spark">✳</span>
+      </div>
+    </section>
+
+    <section class="menu-section" id="menu">
+      <div class="section-heading"><div><span class="eyebrow">MADE TO ORDER</span><h2>Find your favorite.</h2></div><span class="menu-count" id="menuCount">Loading menu...</span></div>
+      <div class="category-tabs" id="categoryTabs"></div>
+      <div class="product-grid" id="productGrid"><div class="loading-card">Menyiapkan menu MATCHABOY...</div></div>
+    </section>
+
+    <section class="store-note" id="storeNote" hidden></section>
+  </main>
+
+  <button class="cart-fab" id="cartFab" aria-label="Buka keranjang"><span>Bag</span><b id="cartFabCount">0</b><strong id="cartFabTotal">Rp0</strong></button>
+
+  <div class="drawer-backdrop" id="cartBackdrop" hidden>
+    <aside class="cart-drawer" aria-label="Keranjang belanja">
+      <div class="drawer-heading"><div><span class="eyebrow">YOUR ORDER</span><h2>Your bag.</h2></div><button class="icon-button" id="closeCart" aria-label="Tutup">×</button></div>
+      <div class="cart-lines" id="cartLines"><div class="empty-cart">Keranjangmu masih kosong.</div></div>
+      <div class="cart-total"><span>Subtotal</span><strong id="cartSubtotal">Rp0</strong></div>
+      <button class="primary-button full-button" id="checkoutButton" disabled>Continue to checkout <span>→</span></button>
+    </aside>
+  </div>
+
+  <div class="modal-backdrop" id="checkoutModal" hidden>
+    <section class="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <div class="drawer-heading"><div><span class="eyebrow">ALMOST THERE</span><h2 id="checkoutTitle">Checkout.</h2></div><button class="icon-button" id="closeCheckout" aria-label="Tutup">×</button></div>
+      <form id="checkoutForm">
+        <label>Nama kamu<input name="customer_name" required maxlength="100" placeholder="Nama penerima"></label>
+        <label>Nomor WhatsApp<input name="customer_phone" required inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></label>
+        <div class="form-label">Terima pesanan</div>
+        <div class="choice-row"><label class="choice"><input type="radio" name="fulfillment_type" value="pickup" checked><span><b>Pickup</b><small>Ambil di outlet</small></span></label><label class="choice" id="deliveryChoice"><input type="radio" name="fulfillment_type" value="delivery"><span><b>Delivery</b><small>Antar ke alamatmu</small></span></label></div>
+        <div id="deliveryFields" hidden>
+          <label>Alamat lengkap<textarea name="delivery_address" rows="3" maxlength="500" placeholder="Nama jalan, nomor rumah, kelurahan, dan patokan..."></textarea></label>
+          <button class="text-button" type="button" id="checkDeliveryQuote">Cek jarak & ongkir</button>
+          <p class="field-hint" id="deliveryFeeHint">Masukkan alamat lengkap, lalu cek jarak dan ongkir.</p>
+        </div>
+        <div class="form-label">Pembayaran</div>
+        <div class="choice-row"><label class="choice"><input type="radio" name="payment_method" value="cash" checked><span><b>Cash</b><small>Bayar saat menerima</small></span></label><label class="choice"><input type="radio" name="payment_method" value="qris"><span><b>QRIS</b><small>Verifikasi manual</small></span></label></div>
+        <label>Catatan untuk outlet <textarea name="notes" rows="2" maxlength="300" placeholder="Contoh: less ice, less sugar..."></textarea></label>
+        <div class="checkout-summary"><div><span>Subtotal</span><b id="checkoutSubtotal">Rp0</b></div><div><span>Delivery</span><b id="checkoutDelivery">Rp0</b></div><div class="grand-total"><span>Total</span><strong id="checkoutTotal">Rp0</strong></div></div>
+        <button class="primary-button full-button" type="submit" id="placeOrderButton">Place order <span>→</span></button>
+        <p class="form-error" id="checkoutError" role="alert"></p>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="successModal" hidden>
+    <section class="result-modal" role="dialog" aria-modal="true">
+      <div class="success-mark">✓</div><span class="eyebrow">ORDER RECEIVED</span><h2>It's in the works.</h2>
+      <p>Pesananmu sudah masuk ke MATCHABOY. Simpan nomor pesanan ini untuk melacak statusnya.</p>
+      <div class="order-number" id="successOrderNumber">MBP-...</div>
+      <div class="result-info" id="successPaymentInfo"></div>
+      <button class="primary-button full-button" id="trackThisOrder">Track this order</button>
+      <button class="text-button full-button" id="backToMenu">Back to menu</button>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="trackModal" hidden>
+    <section class="checkout-modal track-modal" role="dialog" aria-modal="true">
+      <div class="drawer-heading"><div><span class="eyebrow">ORDER STATUS</span><h2>Track order.</h2></div><button class="icon-button" id="closeTrack" aria-label="Tutup">×</button></div>
+      <form id="trackForm"><label>Nomor pesanan<input name="order_number" required placeholder="MBP-YYYYMMDD-XXXXXXXX"></label><label>Nomor WhatsApp<input name="customer_phone" required inputmode="tel" placeholder="Nomor saat checkout"></label><button class="primary-button full-button" type="submit" id="trackButton">Check status</button><p class="form-error" id="trackError" role="alert"></p></form>
+      <div id="trackResult" class="track-result" hidden></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/online-order.js?v=20261224-v1"></script>
+</body>
+</html>

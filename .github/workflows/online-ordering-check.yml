@@ -1,0 +1,59 @@
+name: Online Ordering Preview Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "online-order.html"
+      - "online-admin.html"
+      - "assets/js/online-order.js"
+      - "assets/js/online-admin.js"
+      - "supabase/functions/online-order-api/**"
+      - "supabase/migrations/20261225_route_based_delivery.sql"
+      - "supabase/config.toml"
+      - "assets/css/online-order.css"
+      - "assets/css/online-admin.css"
+      - ".github/workflows/online-ordering-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/js/online-order.js
+          node --check assets/js/online-admin.js
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check route-based ordering Edge Function
+        run: deno check supabase/functions/online-order-api/index.ts
+
+      - name: Verify storefront and admin assets
+        run: |
+          test -s online-order.html
+          test -s online-admin.html
+          test -s assets/css/online-order.css
+          test -s assets/css/online-admin.css
+          test -s assets/js/online-order.js
+          test -s assets/js/online-admin.js
+          grep -q 'assets/css/online-order.css' online-order.html
+          grep -q 'assets/js/online-order.js' online-order.html
+          grep -q 'assets/css/online-admin.css' online-admin.html
+          grep -q 'assets/js/online-admin.js' online-admin.html
