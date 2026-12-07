@@ -4,12 +4,17 @@
 -- which calculates road distance and invokes the RPC with the service role.
 
 insert into public.online_delivery_zones(name, description, delivery_fee, min_order, is_active, sort_order)
-values
+select seed.name, seed.description, seed.delivery_fee, seed.min_order, seed.is_active, seed.sort_order
+from (values
   ('Jarak 0-5 km', 'Tarif rute jalan sampai dengan 5 km', 10000, 0, true, 1),
   ('Jarak >5-6 km', 'Tarif rute jalan di atas 5 sampai 6 km', 12000, 0, true, 2),
   ('Jarak >6-7 km', 'Tarif rute jalan di atas 6 sampai 7 km', 14000, 0, true, 3),
   ('Jarak >7-8 km', 'Tarif rute jalan di atas 7 sampai 8 km', 16000, 0, true, 4)
-on conflict do nothing;
+) as seed(name, description, delivery_fee, min_order, is_active, sort_order)
+where not exists (
+  select 1 from public.online_delivery_zones z
+  where z.name = seed.name
+);
 
 -- Prevent direct browser calls from bypassing server-side route validation.
 revoke all on function public.online_order_create(uuid,text,text,text,uuid,text,text,text,jsonb) from anon, authenticated;
