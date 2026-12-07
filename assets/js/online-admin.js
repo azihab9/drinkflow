@@ -43,7 +43,7 @@ function actions(o){
  if(o.payment_status==="paid"&&o.order_status==="processing"&&o.fulfillment_status==="preparing")a.push(["ready","Tandai siap","primary"]);
  if(o.fulfillment_status==="ready"&&o.fulfillment_type==="delivery")a.push(["on_delivery","Sedang diantar","secondary"]);
  if(o.payment_status==="paid"&&["processing"].includes(o.order_status)&&(o.fulfillment_type==="pickup"||o.fulfillment_status==="on_delivery"||o.fulfillment_status==="ready"))a.push(["complete",o.fulfillment_type==="pickup"?"Pesanan diambil":"Pesanan diterima","primary"]);
- if(!["completed","cancelled"].includes(o.order_status))a.push(["cancel","Batalkan","danger"]);
+ if(!["completed","cancelled"].includes(o.order_status)&&o.payment_status!=="paid")a.push(["cancel","Batalkan","danger"]);
  return a;
 }
 async function runAction(id,action,label){if(!confirm("Lanjutkan: "+label+"?"))return;try{const {error}=await db.rpc("online_order_admin_action",{p_order_id:id,p_action:action});if(error)throw error;toast(label+" berhasil.");await loadOrders();}catch(e){toast(e.message||"Aksi gagal.");}}
