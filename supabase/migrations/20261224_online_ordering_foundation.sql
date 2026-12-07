@@ -75,6 +75,52 @@ create index if not exists idx_orders_payment_status
 create index if not exists idx_orders_fulfillment_status
   on public.orders(fulfillment_status);
 
+-- Keep legacy POS lifecycle synchronized with the new orthogonal statuses.
+-- Online fulfillment remains independent: payment completion must not imply pickup/delivery completion.
+create or replace function public.sync_order_lifecycle_statuses()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_channel_code text;
+begin
+  if tg_op = 'UPDATE' and new.order_status is not distinct from old.order_status then
+    return new;
+  end if;
+
+  select code into v_channel_code
+  from public.sales_channels
+  where id = new.channel_id;
+
+  if new.order_status = 'completed' then
+    new.payment_status := 'paid';
+
+    if coalesce(v_channel_code, '') <> 'online' then
+      new.fulfillment_status := 'fulfilled';
+    end if;
+
+  elsif new.order_status = 'cancelled' then
+    -- Do not infer that money was refunded merely because an order was cancelled.
+    if tg_op = 'INSERT' or old.order_status is distinct from 'completed' then
+      new.payment_status := 'cancelled';
+    end if;
+    new.fulfillment_status := 'cancelled';
+  end if;
+
+  return new;
+end;
+$;
+
+drop trigger if exists trg_sync_order_lifecycle_statuses on public.orders;
+create trigger trg_sync_order_lifecycle_statuses
+before insert or update on public.orders
+for each row
+execute function public.sync_order_lifecycle_statuses();
+
+revoke all on function public.sync_order_lifecycle_statuses() from public, anon, authenticated;
+
 -- Admin-managed delivery zones. Delivery fee is snapshotted on the order detail.
 create table if not exists public.online_delivery_zones (
   id uuid primary key default gen_random_uuid(),
@@ -226,9 +272,11 @@ for select to authenticated
 using (public.is_owner() or public.is_cashier());
 
 grant select on public.online_delivery_zones to anon, authenticated;
+grant select, insert, update, delete on public.online_delivery_zones to authenticated;
 grant select on public.online_store_settings to anon, authenticated;
+grant select, insert, update, delete on public.online_store_settings to authenticated;
 grant select on public.online_order_details to authenticated;
-grant select on public.online_payment_verifications to authenticated;
+grant select, insert, update, delete on public.online_payment_verifications to authenticated;
 grant select on public.online_order_events to authenticated;
 
 comment on table public.online_order_details is
