@@ -188,13 +188,13 @@ begin
      or length(regexp_replace(coalesce(p_customer_phone,''), '[^0-9+]', '', 'g')) > 16 then
     raise exception 'Nomor WhatsApp tidak valid.';
   end if;
-  if p_fulfillment_type not in ('pickup','delivery') then raise exception 'Metode penerimaan pesanan tidak valid.'; end if;
-  if p_payment_method not in ('cash','qris') then raise exception 'Metode pembayaran tidak valid.'; end if;
+  if p_fulfillment_type is null or p_fulfillment_type not in ('pickup','delivery') then raise exception 'Metode penerimaan pesanan tidak valid.'; end if;
+  if p_payment_method is null or p_payment_method not in ('cash','qris') then raise exception 'Metode pembayaran tidak valid.'; end if;
   if p_fulfillment_type = 'pickup' and not v_settings.allow_pickup then raise exception 'Pickup sedang tidak tersedia.'; end if;
   if p_fulfillment_type = 'delivery' and not v_settings.allow_delivery then raise exception 'Delivery sedang tidak tersedia.'; end if;
 
   if p_fulfillment_type = 'delivery' then
-    if length(trim(coalesce(p_delivery_address,''))) < 8 then raise exception 'Alamat pengantaran wajib diisi.'; end if;
+    if length(trim(coalesce(p_delivery_address,''))) < 8 or length(p_delivery_address) > 500 then raise exception 'Alamat pengantaran wajib diisi (maksimal 500 karakter).'; end if;
     select * into v_zone from public.online_delivery_zones where id = p_zone_id and is_active = true;
     if not found then raise exception 'Zona pengiriman tidak tersedia.'; end if;
     v_delivery_fee := v_zone.delivery_fee;
@@ -328,17 +328,17 @@ begin
   if not found then raise exception 'Pesanan online tidak ditemukan.'; end if;
 
   if p_action='verify_payment' then
-    if v_order.payment_method <> 'qris' or v_order.payment_status <> 'awaiting_verification' then raise exception 'Tidak ada pembayaran QRIS yang menunggu verifikasi.'; end if;
+    if v_order.order_status <> 'pending' or v_order.payment_method <> 'qris' or v_order.payment_status <> 'awaiting_verification' then raise exception 'Tidak ada pembayaran QRIS aktif yang menunggu verifikasi.'; end if;
     update public.orders set payment_status='paid',payment_verified_at=now(),order_status='processing',
       fulfillment_status='preparing' where id=p_order_id;
   elsif p_action='reject_payment' then
     if v_order.payment_status <> 'awaiting_verification' then raise exception 'Tidak ada pembayaran QRIS yang menunggu verifikasi.'; end if;
     update public.orders set payment_status='rejected' where id=p_order_id;
   elsif p_action='accept_cash' then
-    if v_order.payment_method <> 'cash' or v_order.payment_status <> 'unpaid' then raise exception 'Pesanan ini bukan pembayaran tunai yang menunggu.'; end if;
+    if v_order.order_status <> 'pending' or v_order.payment_method <> 'cash' or v_order.payment_status <> 'unpaid' then raise exception 'Pesanan ini bukan pembayaran tunai aktif yang menunggu.'; end if;
     update public.orders set order_status='processing',fulfillment_status='preparing' where id=p_order_id;
   elsif p_action='mark_paid_cash' then
-    if v_order.payment_method <> 'cash' or v_order.payment_status <> 'unpaid' then raise exception 'Pesanan tunai ini tidak menunggu pembayaran.'; end if;
+    if v_order.order_status not in ('pending','processing') or v_order.payment_method <> 'cash' or v_order.payment_status <> 'unpaid' then raise exception 'Pesanan tunai ini tidak menunggu pembayaran.'; end if;
     update public.orders set payment_status='paid',payment_verified_at=now(),
       order_status='processing',fulfillment_status='preparing' where id=p_order_id;
   elsif p_action='ready' then
@@ -355,6 +355,7 @@ begin
     where id=p_order_id;
   elsif p_action='cancel' then
     if v_order.order_status='completed' then raise exception 'Pesanan selesai harus melalui proses pembatalan transaksi.'; end if;
+    if v_order.payment_status='paid' then raise exception 'Pembayaran sudah diterima. Lakukan rekonsiliasi/refund sebelum membatalkan pesanan.'; end if;
     update public.orders set order_status='cancelled',fulfillment_status='cancelled' where id=p_order_id;
   else
     raise exception 'Aksi pesanan tidak dikenal.';
