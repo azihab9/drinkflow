@@ -38,7 +38,15 @@ async function routeForAddress(address: string) {
     headers: { "User-Agent": "DrinkFlow-MATCHABOY-OnlineOrdering/1.0 (delivery distance estimate)" },
     signal: AbortSignal.timeout(8000),
   });
-  if (!geoResponse.ok) throw new Error("Layanan pencarian alamat sedang tidak tersedia. Coba lagi.");
+  if (!geoResponse.ok) {
+    const providerBody = await geoResponse.text();
+    console.error("Nominatim request failed", {
+      status: geoResponse.status,
+      statusText: geoResponse.statusText,
+      responsePreview: providerBody.slice(0, 500),
+    });
+    throw new Error("Layanan pencarian alamat sedang tidak tersedia. Coba lagi.");
+  }
   const places = await geoResponse.json();
   if (!Array.isArray(places) || !places[0]) throw new Error("Alamat belum ditemukan. Tambahkan nama jalan, kelurahan, dan patokan.");
   const destination = { lat: Number(places[0].lat), lon: Number(places[0].lon) };
