@@ -1,0 +1,92 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const ORIGIN = { lat: 1.3621444889148302, lon: 99.28641908187885 };
+const NOMINATIM = "https://nominatim.openstreetmap.org/search";
+const OSRM = "https://router.project-osrm.org/route/v1/driving";
+
+function feeForKm(km: number) {
+  if (km <= 5) return 10000;
+  if (km <= 6) return 12000;
+  if (km <= 7) return 14000;
+  if (km <= 8) return 16000;
+  return null;
+}
+
+async function routeForAddress(address: string) {
+  const clean = address.trim();
+  if (clean.length < 8 || clean.length > 500) throw new Error("Masukkan alamat lengkap minimal 8 karakter.");
+  const query = new URLSearchParams({ q: clean + ", Padangsidimpuan, Sumatera Utara, Indonesia", format: "jsonv2", limit: "1", countrycodes: "id" });
+  const geoResponse = await fetch(`${NOMINATIM}?${query}`, {
+    headers: { "User-Agent": "DrinkFlow-MATCHABOY-OnlineOrdering/1.0 (delivery distance estimate)" },
+  });
+  if (!geoResponse.ok) throw new Error("Layanan pencarian alamat sedang tidak tersedia. Coba lagi.");
+  const places = await geoResponse.json();
+  if (!Array.isArray(places) || !places[0]) throw new Error("Alamat belum ditemukan. Tambahkan nama jalan, kelurahan, dan patokan.");
+  const destination = { lat: Number(places[0].lat), lon: Number(places[0].lon) };
+  const routeResponse = await fetch(`${OSRM}/${ORIGIN.lon},${ORIGIN.lat};${destination.lon},${destination.lat}?overview=false&alternatives=false&steps=false`);
+  if (!routeResponse.ok) throw new Error("Rute jalan tidak dapat dihitung saat ini. Coba lagi.");
+  const routeData = await routeResponse.json();
+  const route = routeData?.routes?.[0];
+  if (!route || !Number.isFinite(route.distance)) throw new Error("Rute kendaraan ke alamat ini tidak ditemukan.");
+  const distanceKm = route.distance / 1000;
+  return { distanceKm, destination };
+}
+
+function deliveryFee(km: number) {
+  if (km <= 5) return 10000;
+  if (km <= 6) return 12000;
+  if (km <= 7) return 14000;
+  if (km <= 8) return 16000;
+  return null;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "Method tidak didukung." });
+  try {
+    const body = await req.json();
+    const action = String(body.action || "");
+    const address = String(body.address || "");
+    const route = await routeForAddress(address);
+    const fee = deliveryFee(route.distanceKm);
+
+    if (action === "quote") {
+      if (fee === null) return json(200, { serviceable: false, distance_km: Number(route.distanceKm.toFixed(2)), message: "Alamat berada di luar jangkauan delivery MATCHABOY (maksimal 8 km)." });
+      return json(200, { serviceable: true, distance_km: Number(route.distanceKm.toFixed(2)), delivery_fee: fee });
+    }
+
+    if (action !== "create") return json(400, { error: "Aksi tidak dikenal." });
+    if (fee === null) return json(422, { error: "Alamat berada di luar jangkauan delivery MATCHABOY (maksimal 8 km)." });
+
+    const { data: zone, error: zoneError } = await admin.from("online_delivery_zones")
+      .select("id").eq("name", "Jarak " + (route.distanceKm <= 5 ? "0-5 km" : route.distanceKm <= 6 ? ">5-6 km" : route.distanceKm <= 7 ? ">6-7 km" : ">7-8 km"))
+      .eq("is_active", true).single();
+    if (zoneError || !zone) throw new Error("Konfigurasi tarif delivery belum tersedia.");
+
+    const { action: _action, address: _address, ...rpcPayload } = body;
+    const { data, error } = await admin.rpc("online_order_create", {
+      ...rpcPayload,
+      p_fulfillment_type: "delivery",
+      p_zone_id: zone.id,
+      p_delivery_address: address.trim(),
+    });
+    if (error) throw error;
+    return json(200, { ...data, distance_km: Number(route.distanceKm.toFixed(2)), delivery_fee: fee });
+  } catch (error) {
+    return json(400, { error: error instanceof Error ? error.message : "Permintaan gagal." });
+  }
+});
