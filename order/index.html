@@ -141,6 +141,28 @@ body.checkout .floating-cart{display:none}
  .hero h1{font-size:clamp(34px,8vw,40px);max-width:100%}
  .hero p{max-width:100%}
 }
+
+.cart-sheet{position:fixed;inset:0;z-index:80;display:none}
+.cart-sheet.open{display:block}
+.cart-backdrop{position:absolute;inset:0;background:#14210dcc;backdrop-filter:blur(3px)}
+.cart-dialog{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,620px);max-height:min(82vh,760px);overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px #1d351d25}
+.cart-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.cart-heading h2{margin:0;font:800 22px Manrope;color:#243323}
+.cart-heading p{margin:5px 0 0;color:#788579;font-size:13px}
+.cart-close{width:38px;height:38px;border:0;border-radius:50%;background:#eff6e4;color:#527f12;font-size:25px;line-height:1}
+.cart-items{display:grid;gap:10px}
+.cart-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px;border:1px solid #e5ecd9;border-radius:15px;background:#fbfdf7}
+.cart-line-info{min-width:0;display:grid;gap:5px}
+.cart-line-info strong{font-size:14px;overflow-wrap:anywhere}
+.cart-line-info small{font-size:12px;color:#6c7c61}
+.cart-line-actions{display:flex;align-items:center;gap:7px}
+.cart-line-actions button{width:32px;height:32px;border:1px solid #dceac7;border-radius:50%;background:#eff7df;color:#4f850b;font-weight:800;font-size:17px}
+.cart-line-actions .remove-line{width:auto;padding:0 10px;border-radius:10px;background:#fff1ed;border-color:#f2d8ce;color:#a34e39;font-size:11px}
+.cart-footer{position:sticky;bottom:-1px;background:#fff;padding-top:14px;margin-top:14px;border-top:1px solid #e8eee0}
+.cart-total{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px;color:#68766b}
+.cart-total strong{font-size:19px;color:#345c16}
+.cart-empty{text-align:center;padding:25px 12px;color:#788579;font-size:13px}
+@media(pointer:coarse) and (max-width:1100px){.cart-dialog{padding:20px 16px calc(16px + env(safe-area-inset-bottom));max-height:84vh}.cart-heading h2{font-size:23px}.cart-line-info strong{font-size:15px}.cart-line-actions button{width:36px;height:36px}.cart-line-actions .remove-line{width:auto}}
 </style>
 </head>
 <body><main class="wrap">
@@ -158,7 +180,8 @@ body.checkout .floating-cart{display:none}
 <div class="summary"><div class="sumrow"><span>Subtotal</span><b id="subtotal">Rp0</b></div><div class="sumrow"><span>Ongkir</span><b id="deliveryFee">Rp0</b></div><div class="sumrow total"><span>Total</span><b id="total">Rp0</b></div></div>
 <button id="submit" class="primary" disabled>Memuat menu...</button><div id="message" class="message" role="status"></div><p class="notice">Pesanan diproses setelah berhasil dikirim. Untuk QRIS, lakukan pembayaran dan tunggu verifikasi dari MATCHABOY.</p>
 </aside></div><footer>© MATCHABOY · Powered by DrinkFlow</footer></main>
-<div id="floatingCart" class="floating-cart" aria-live="polite"><div class="cart-meta"><strong id="floatingCount">0 item</strong><small id="floatingTotal">Rp0</small></div><button type="button" id="goCheckout">Lanjut checkout →</button></div>
+<div id="floatingCart" class="floating-cart" aria-live="polite"><div class="cart-meta"><strong id="floatingCount">0 item</strong><small id="floatingTotal">Rp0</small></div><button type="button" id="goCheckout">Lihat keranjang →</button></div>
+<div id="cartSheet" class="cart-sheet" aria-hidden="true"><div class="cart-backdrop" id="cartBackdrop"></div><section class="cart-dialog" role="dialog" aria-modal="true" aria-labelledby="cartTitle"><div class="cart-heading"><div><h2 id="cartTitle">Keranjang kamu</h2><p>Atur kembali pilihan minumanmu.</p></div><button type="button" id="closeCart" class="cart-close" aria-label="Tutup">×</button></div><div id="cartItems" class="cart-items"></div><div class="cart-footer"><div class="cart-total"><span>Total sementara</span><strong id="cartSheetTotal">Rp0</strong></div><button type="button" id="cartCheckout" class="primary">Lanjut checkout →</button></div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://rjmcjdvxfdpoiaojtsbm.supabase.co";
@@ -171,9 +194,12 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 function msg(t,ok=false){const el=$("#message");el.textContent=t;el.style.background=ok?"#edf7ed":"#fff2ed";el.style.color=ok?"#315d3d":"#994936";el.classList.add("show");}
 function subtotal(){return products.reduce((n,p)=>n+(Number(p.price)||0)*(cart.get(p.id)||0),0)}
 function render(){const root=$("#products");root.innerHTML=products.length?products.map(p=>{const q=cart.get(p.id)||0;return '<article class="product"><b>'+esc(p.name)+'</b><span class="price">'+money(p.price)+'</span><div class="qty"><button type="button" data-dec="'+p.id+'">−</button><span>'+q+'</span><button type="button" data-inc="'+p.id+'">+</button></div></article>'}).join(""):'<div class="empty">Belum ada produk aktif.</div>';$("#subtotal").textContent=money(subtotal());$("#deliveryFee").textContent=money(quoteData?.delivery_fee||0);$("#total").textContent=money(subtotal()+(Number(quoteData?.delivery_fee)||0));$("#submit").disabled=!products.length||!cart.size;$("#submit").textContent="Buat pesanan";const count=[...cart.values()].reduce((a,b)=>a+b,0);$("#floatingCount").textContent=count+" item dipilih";$("#floatingTotal").textContent=money(subtotal());$("#floatingCart").classList.toggle("show",count>0&&!document.body.classList.contains("checkout"));root.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>changeQty(b.dataset.inc,1));root.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>changeQty(b.dataset.dec,-1));}
-function openCheckout(){if(!cart.size)return;document.body.classList.add("checkout");$("#floatingCart").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});}
+function renderCartSheet(){const root=$("#cartItems");const selected=products.filter(p=>(cart.get(p.id)||0)>0);root.innerHTML=selected.length?selected.map(p=>'<div class="cart-line"><div class="cart-line-info"><strong>'+esc(p.name)+'</strong><small>'+money(p.price)+' × '+(cart.get(p.id)||0)+' = '+money(p.price*(cart.get(p.id)||0))+'</small></div><div class="cart-line-actions"><button type="button" data-cart-dec="'+p.id+'">−</button><span>'+(cart.get(p.id)||0)+'</span><button type="button" data-cart-inc="'+p.id+'">+</button><button type="button" class="remove-line" data-cart-remove="'+p.id+'">Hapus</button></div></div>').join(""):'<div class="cart-empty">Keranjang masih kosong. Pilih menu dulu, ya.</div>';$("#cartSheetTotal").textContent=money(subtotal());root.querySelectorAll("[data-cart-inc]").forEach(b=>b.onclick=()=>{changeQty(b.dataset.cartInc,1);renderCartSheet()});root.querySelectorAll("[data-cart-dec]").forEach(b=>b.onclick=()=>{changeQty(b.dataset.cartDec,-1);renderCartSheet()});root.querySelectorAll("[data-cart-remove]").forEach(b=>b.onclick=()=>{cart.delete(b.dataset.cartRemove);if(fulfillment==="delivery")quoteData=null;render();renderCartSheet()});}
+function showCart(){renderCartSheet();$("#cartSheet").classList.add("open");$("#cartSheet").setAttribute("aria-hidden","false");}
+function hideCart(){$("#cartSheet").classList.remove("open");$("#cartSheet").setAttribute("aria-hidden","true");}
+function openCheckout(){if(!cart.size)return;hideCart();document.body.classList.add("checkout");$("#floatingCart").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});}
 function backToMenu(){document.body.classList.remove("checkout");render();window.scrollTo({top:0,behavior:"smooth"});}
-$("#goCheckout").onclick=openCheckout;$("#backToMenu").onclick=backToMenu;
+$("#goCheckout").onclick=showCart;$("#closeCart").onclick=hideCart;$("#cartBackdrop").onclick=hideCart;$("#cartCheckout").onclick=openCheckout;$("#backToMenu").onclick=backToMenu;
 function changeQty(id,d){const n=Math.max(0,Math.min(30,(cart.get(id)||0)+d));if(n)cart.set(id,n);else cart.delete(id);if(fulfillment==="delivery")quoteData=null;render();}
 async function load(){try{const [{data:prod,error:pe},{data:channels,error:ce},{data:prices,error:pr},{data:set,error:se}]=await Promise.all([
 db.from("products").select("id,name,is_active").eq("is_active",true).order("name"),
