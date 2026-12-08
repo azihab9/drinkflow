@@ -300,7 +300,11 @@ function dfBindDateFilter(page,key,reload){
  const form=page.querySelector('[data-date-filter="'+key+'"]');if(!form)return;
  const preset=form.elements.preset,from=form.elements.from,to=form.elements.to;
  const sync=()=>{const all=preset.value==="all";from.disabled=all;to.disabled=all;};
- preset.addEventListener("change",sync);sync();
+ const useCustomDates=()=>{if(preset.value!=="all"&&preset.value!=="custom"){preset.value="custom";sync();}};
+ preset.addEventListener("change",sync);
+ from.addEventListener("change",useCustomDates);
+ to.addEventListener("change",useCustomDates);
+ sync();
  form.addEventListener("submit",e=>{
   e.preventDefault();const p=preset.value,today=dfDayOffset(0);
   let start=from.value||today,end=to.value||today;
@@ -309,6 +313,7 @@ function dfBindDateFilter(page,key,reload){
   else if(p==="30"){start=dfDayOffset(-29);end=today;}
   else if(p==="month"){start=today.slice(0,7)+"-01";end=today;}
   else if(p==="all"){start="";end="";}
+  else if(p==="custom"){start=from.value;end=to.value;}
   if(start&&end&&start>end){notify("Tanggal mulai tidak boleh melewati tanggal akhir.");return;}
   dfDateFilters[key]={preset:p,from:start,to:end};reload();
  });
