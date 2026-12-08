@@ -115,13 +115,26 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .sumrow.total{font-size:18px}
  footer{font-size:11px;margin-top:18px}
 }
+
+.layout>aside{display:none}
+body.checkout .hero,body.checkout .layout>section{display:none}
+body.checkout .layout>aside{display:block;grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
+.checkout-back{display:inline-flex;align-items:center;gap:8px;border:0;background:#eff7df;color:#4f850b;padding:10px 14px;border-radius:999px;font-weight:800;margin-bottom:18px;cursor:pointer}
+.floating-cart{position:fixed;z-index:50;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;border-radius:18px;background:linear-gradient(110deg,#79b916,#5d9c08);color:#fff;box-shadow:0 12px 34px #315d3d44}
+.floating-cart.show{display:flex}
+.floating-cart .cart-meta{display:grid;gap:3px;min-width:0}
+.floating-cart .cart-meta strong{font-size:15px}
+.floating-cart .cart-meta small{font-size:11px;opacity:.9}
+.floating-cart button{border:0;border-radius:12px;background:#fff;color:#4f850b;font-weight:800;padding:13px 17px;white-space:nowrap}
+body.checkout .floating-cart{display:none}
+@media(pointer:coarse) and (max-width:1100px){.floating-cart{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:12px 13px 12px 16px}.floating-cart .cart-meta strong{font-size:16px}.floating-cart button{font-size:14px;padding:14px 16px}body.checkout .layout>aside{max-width:100%}}
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><span class="mark">M</span><div><b>MATCHABOY</b><small>FRESH MATCHA & COFFEE</small></div></div><span class="tag">ONLINE ORDER</span></header>
 <section class="hero"><div class="eyebrow">A LITTLE FRESHNESS FOR YOUR DAY</div><h1>Fresh mood.<br>Fresh matcha.</h1><p>Racik harimu dengan menu favorit MATCHABOY. Pilih, pesan, lalu nikmati.</p></section>
 <div class="layout"><section class="panel"><h2>Menu MATCHABOY</h2><p class="sub">Harga mengikuti katalog aktif DrinkFlow.</p><div id="products" class="products"><div class="empty">Memuat menu...</div></div></section>
-<aside class="panel"><h2>Detail pesanan</h2><p class="sub">Lengkapi informasi untuk checkout.</p>
+<aside class="panel"><button type="button" id="backToMenu" class="checkout-back">← Kembali ke menu</button><h2>Detail pesanan</h2><p class="sub">Lengkapi informasi untuk checkout.</p>
 <div class="field"><label>Nama pelanggan</label><input id="name" maxlength="100" placeholder="Nama kamu"></div>
 <div class="field"><label>Nomor WhatsApp</label><input id="phone" inputmode="tel" maxlength="24" placeholder="08xxxxxxxxxx"></div>
 <div class="field"><label>Metode penerimaan</label><div class="seg"><button type="button" class="active" data-fulfillment="pickup">Pickup</button><button type="button" data-fulfillment="delivery">Delivery</button></div></div>
@@ -132,6 +145,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="summary"><div class="sumrow"><span>Subtotal</span><b id="subtotal">Rp0</b></div><div class="sumrow"><span>Ongkir</span><b id="deliveryFee">Rp0</b></div><div class="sumrow total"><span>Total</span><b id="total">Rp0</b></div></div>
 <button id="submit" class="primary" disabled>Memuat menu...</button><div id="message" class="message" role="status"></div><p class="notice">Pesanan diproses setelah berhasil dikirim. Untuk QRIS, lakukan pembayaran dan tunggu verifikasi dari MATCHABOY.</p>
 </aside></div><footer>© MATCHABOY · Powered by DrinkFlow</footer></main>
+<div id="floatingCart" class="floating-cart" aria-live="polite"><div class="cart-meta"><strong id="floatingCount">0 item</strong><small id="floatingTotal">Rp0</small></div><button type="button" id="goCheckout">Lanjut checkout →</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://rjmcjdvxfdpoiaojtsbm.supabase.co";
@@ -143,7 +157,10 @@ let products=[],cart=new Map(),fulfillment="pickup",payment="cash",quoteData=nul
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function msg(t,ok=false){const el=$("#message");el.textContent=t;el.style.background=ok?"#edf7ed":"#fff2ed";el.style.color=ok?"#315d3d":"#994936";el.classList.add("show");}
 function subtotal(){return products.reduce((n,p)=>n+(Number(p.price)||0)*(cart.get(p.id)||0),0)}
-function render(){const root=$("#products");root.innerHTML=products.length?products.map(p=>{const q=cart.get(p.id)||0;return '<article class="product"><b>'+esc(p.name)+'</b><span class="price">'+money(p.price)+'</span><div class="qty"><button type="button" data-dec="'+p.id+'">−</button><span>'+q+'</span><button type="button" data-inc="'+p.id+'">+</button></div></article>'}).join(""):'<div class="empty">Belum ada produk aktif.</div>';$("#subtotal").textContent=money(subtotal());$("#deliveryFee").textContent=money(quoteData?.delivery_fee||0);$("#total").textContent=money(subtotal()+(Number(quoteData?.delivery_fee)||0));$("#submit").disabled=!products.length||!cart.size;$("#submit").textContent="Buat pesanan";root.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>changeQty(b.dataset.inc,1));root.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>changeQty(b.dataset.dec,-1));}
+function render(){const root=$("#products");root.innerHTML=products.length?products.map(p=>{const q=cart.get(p.id)||0;return '<article class="product"><b>'+esc(p.name)+'</b><span class="price">'+money(p.price)+'</span><div class="qty"><button type="button" data-dec="'+p.id+'">−</button><span>'+q+'</span><button type="button" data-inc="'+p.id+'">+</button></div></article>'}).join(""):'<div class="empty">Belum ada produk aktif.</div>';$("#subtotal").textContent=money(subtotal());$("#deliveryFee").textContent=money(quoteData?.delivery_fee||0);$("#total").textContent=money(subtotal()+(Number(quoteData?.delivery_fee)||0));$("#submit").disabled=!products.length||!cart.size;$("#submit").textContent="Buat pesanan";const count=[...cart.values()].reduce((a,b)=>a+b,0);$("#floatingCount").textContent=count+" item dipilih";$("#floatingTotal").textContent=money(subtotal());$("#floatingCart").classList.toggle("show",count>0&&!document.body.classList.contains("checkout"));root.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>changeQty(b.dataset.inc,1));root.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>changeQty(b.dataset.dec,-1));}
+function openCheckout(){if(!cart.size)return;document.body.classList.add("checkout");$("#floatingCart").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});}
+function backToMenu(){document.body.classList.remove("checkout");render();window.scrollTo({top:0,behavior:"smooth"});}
+$("#goCheckout").onclick=openCheckout;$("#backToMenu").onclick=backToMenu;
 function changeQty(id,d){const n=Math.max(0,Math.min(30,(cart.get(id)||0)+d));if(n)cart.set(id,n);else cart.delete(id);if(fulfillment==="delivery")quoteData=null;render();}
 async function load(){try{const [{data:prod,error:pe},{data:channels,error:ce},{data:prices,error:pr},{data:set,error:se}]=await Promise.all([
 db.from("products").select("id,name,is_active").eq("is_active",true).order("name"),
