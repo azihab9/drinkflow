@@ -135,7 +135,7 @@ where t.account_id = a.id
   and lower(coalesce(o.payment_method,'')) = 'transfer'
   and o.order_status = 'completed';
 
-do $
+do $$
 declare
   v_order record;
 begin
@@ -150,7 +150,7 @@ begin
     perform public.allocate_transfer_sale_to_owner(v_order.id);
   end loop;
 end;
-$;
+$$;
 
 comment on table public.owner_qris_allocations is
 'Owner-account allocations for QRIS and online bank-transfer receipts. The table retains its legacy name; payment_method identifies the channel.';
