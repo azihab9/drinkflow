@@ -191,9 +191,9 @@ const SUPABASE_URL="https://rjmcjdvxfdpoiaojtsbm.supabase.co";
 const SUPABASE_KEY="sb_publishable_s3tW5464tBsxroLNt755VA__ylslnOD";
 const API=SUPABASE_URL+"/functions/v1/online-order-api";
 const TEST_MODE=new URLSearchParams(location.search).get("mode")==="test";
-if(TEST_MODE)$("#testModeNotice").hidden=false;
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+if(TEST_MODE)$("#testModeNotice").hidden=false;
 let products=[],cart=new Map(),fulfillment="pickup",payment="cash",quoteData=null,settings=null,gpsPosition=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function msg(t,ok=false){const el=$("#message");el.textContent=t;el.style.background=ok?"#edf7ed":"#fff2ed";el.style.color=ok?"#315d3d":"#994936";el.classList.add("show");}
