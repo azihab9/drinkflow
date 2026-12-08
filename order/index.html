@@ -71,6 +71,50 @@ footer{padding:12px 0 4px}
  .product:before{height:91px}
 }
 @media(max-width:360px){.hero h1{font-size:32px}.product{flex-basis:150px}}
+
+/* Mobile recovery: also handle Android browsers using a wide desktop layout viewport */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+@media (pointer:coarse) and (max-width:1100px){
+ html{font-size:18px}
+ body{font-size:16px;background:#f1f6e5}
+ .wrap{width:100%;max-width:100%;margin:0;padding:18px 16px 34px}
+ .top{gap:10px;margin-bottom:18px}
+ .mark{width:48px;height:48px;font-size:25px;flex:0 0 48px}
+ .brand b{font-size:20px}
+ .brand small{font-size:10px}
+ .tag{font-size:11px;padding:9px 11px;white-space:nowrap}
+ .hero{min-height:245px;padding:30px 24px;margin-bottom:16px;border-radius:23px}
+ .eyebrow{font-size:11px}
+ .hero h1{font-size:43px;line-height:1.05;max-width:75%;margin:14px 0}
+ .hero p{font-size:15px;line-height:1.55;max-width:72%}
+ .hero:after{width:210px;height:210px;right:-48px;top:-32px;border-width:28px}
+ .hero:before{font-size:9px;right:17px;bottom:18px;letter-spacing:1.4px}
+ .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+ .panel{min-width:0;width:100%;padding:19px;border-radius:19px}
+ .panel h2{font-size:21px}
+ .sub{font-size:13px;margin-bottom:14px}
+ .products{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:12px;padding:3px 2px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+ .product{flex:0 0 190px;width:190px;min-height:205px;padding:122px 14px 14px;scroll-snap-align:start}
+ .product:before{height:105px}
+ .product:after{width:48px;height:70px;top:17px}
+ .product b{font-size:15px;min-height:38px}
+ .product .price{font-size:16px}
+ .qty{gap:11px}
+ .qty button{width:36px;height:36px;font-size:19px}
+ .qty span{font-size:15px}
+ .field{gap:8px;margin:15px 0}
+ .field label{font-size:13px}
+ .field input,.field select,.field textarea{font-size:16px;padding:14px;border-radius:12px}
+ .field textarea{min-height:90px}
+ .seg{gap:9px}
+ .seg button{font-size:15px;padding:14px}
+ .gps-btn,.primary{font-size:15px;padding:15px}
+ .gps-status,.notice{font-size:12px;line-height:1.6}
+ .summary{gap:12px;padding:16px}
+ .sumrow{font-size:14px}
+ .sumrow.total{font-size:18px}
+ footer{font-size:11px;margin-top:18px}
+}
 </style>
 </head>
 <body><main class="wrap">
