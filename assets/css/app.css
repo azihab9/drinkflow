@@ -2750,3 +2750,12 @@ td.negative,
   color:#c62828!important;
   font-weight:800!important;
 }
+
+
+/* Finance ledger: incoming amounts */
+.finance-ledger td.positive,
+td.positive,
+.positive{
+  color:#21834a!important;
+  font-weight:800!important;
+}
