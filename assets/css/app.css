@@ -2665,3 +2665,19 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
   .orders-list .order-card-bottom .secondary-button,
   .orders-list .order-card-bottom .primary-button{flex:1 1 calc(50% - 8px);justify-content:center}
 }
+
+
+/* Orders cards — Android/mobile layout refinement */
+@media(max-width:760px){
+  .orders-list .order-card-top{display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between}
+  .orders-list .order-card-top>div{flex:1;min-width:0}
+  .orders-list .order-card-top .order-status{flex:0 0 auto}
+  .orders-list .order-customer-info{display:grid;grid-template-columns:1fr;gap:4px}
+  .orders-list .order-customer-info strong,
+  .orders-list .order-customer-info span{display:block;flex-basis:auto}
+  .orders-list .order-card-bottom{flex-direction:row;align-items:stretch}
+  .orders-list .order-card-bottom>small:first-child{flex:1 0 100%}
+  .orders-list .order-card-bottom .secondary-button,
+  .orders-list .order-card-bottom .primary-button{flex:1 1 calc(50% - 8px);width:auto;min-width:0}
+  .orders-list .order-card-bottom .location-button{flex:1 0 100%;width:100%}
+}
