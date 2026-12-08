@@ -128,6 +128,19 @@ body.checkout .layout>aside{display:block;grid-column:1/-1;max-width:720px;width
 .floating-cart button{border:0;border-radius:12px;background:#fff;color:#4f850b;font-weight:800;padding:13px 17px;white-space:nowrap}
 body.checkout .floating-cart{display:none}
 @media(pointer:coarse) and (max-width:1100px){.floating-cart{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:12px 13px 12px 16px}.floating-cart .cart-meta strong{font-size:16px}.floating-cart button{font-size:14px;padding:14px 16px}body.checkout .layout>aside{max-width:100%}}
+
+/* Mobile catalog: show a compact grid, no horizontal product carousel */
+@media(pointer:coarse) and (max-width:1100px){
+ .products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:12px;padding:2px}
+ .product{width:auto;min-width:0;max-width:100%;flex:initial;min-height:190px;padding:112px 12px 13px;scroll-snap-align:unset}
+ .product:before{height:96px}
+ .product:after{width:45px;height:66px;top:15px}
+ .product b{font-size:14px;overflow-wrap:anywhere}
+ .qty{justify-content:space-between;gap:5px}
+ .qty button{width:34px;height:34px;flex:0 0 34px}
+ .hero h1{font-size:clamp(34px,8vw,40px);max-width:100%}
+ .hero p{max-width:100%}
+}
 </style>
 </head>
 <body><main class="wrap">
