@@ -192,8 +192,8 @@ async function loadOverview(){
   supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
   supabaseClient.from("expenses").select("amount").gte("expense_date",rangeStart).lt("expense_date",rangeEndDate),
   supabaseClient.from("payroll_items").select("net_amount,paid_at").not("paid_at","is",null).gte("paid_at",rangeStartTime).lt("paid_at",rangeEndTime),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime),
   supabaseClient.from("business_capital_settings").select("initial_capital,start_date").eq("id",1).maybeSingle()
  ]);
  const err=[t,w,p,ch,pend,monthSales,monthExpenses,monthPayroll,targetTodayOrders,targetMonthOrders,capitalSettingsResult].find(x=>x.error);
@@ -238,7 +238,7 @@ async function loadOverview(){
   try{
    const [dailyLive,monthlyLive]=await Promise.all([
     supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
-    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime)
+    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime)
    ]);
    if(dailyLive.error||monthlyLive.error)throw dailyLive.error||monthlyLive.error;
    const dailyValue=(dailyLive.data||[]).reduce((n,x)=>n+orderProductRevenue(x),0);
