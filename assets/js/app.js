@@ -141,19 +141,19 @@ function showNewOrderAlert(order){
 function startOrderNotifications(){
  if(currentRole!=="owner"||!supabaseClient)return;
  if(orderRealtimeChannel){supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}
- supabaseClient.from("orders").select("id").eq("order_status","pending").then(({data,error})=>{
+ supabaseClient.from("orders").select("id").eq("order_status","pending").eq("is_test",false).then(({data,error})=>{
   if(!error)knownPendingOrderIds=new Set((data||[]).map(x=>String(x.id)));
   updateOrderNotificationBadge(knownPendingOrderIds.size);
  });
  orderRealtimeChannel=supabaseClient.channel("owner-order-notifications")
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},payload=>{
    const order=payload.new||{};
-   if(order.order_status==="pending"&&!knownPendingOrderIds.has(String(order.id))){
+   if(order.order_status==="pending"&&!order.is_test&&!knownPendingOrderIds.has(String(order.id))){
     knownPendingOrderIds.add(String(order.id));
     // POS checkout now confirms payment immediately; only alert if still pending shortly afterward.
     window.setTimeout(async()=>{
-     const {data:latest,error}=await supabaseClient.from("orders").select("order_status,order_number").eq("id",order.id).maybeSingle();
-     if(!error&&latest?.order_status==="pending")showNewOrderAlert({...order,...latest});
+     const {data:latest,error}=await supabaseClient.from("orders").select("order_status,order_number,is_test").eq("id",order.id).maybeSingle();
+     if(!error&&latest?.order_status==="pending"&&!latest?.is_test)showNewOrderAlert({...order,...latest});
      else knownPendingOrderIds.delete(String(order.id));
      updateOrderNotificationBadge(knownPendingOrderIds.size);
     },1200);
@@ -184,12 +184,12 @@ async function loadOverview(){
  const nextMonth=new Date(Date.UTC(Number(todayDate.slice(0,4)),Number(todayDate.slice(5,7)),1)).toISOString().slice(0,10);
  const monthStartTime=monthStart+"T00:00:00+07:00",nextMonthTime=nextMonth+"T00:00:00+07:00";
  const [t,w,p,ch,pend,monthSales,monthExpenses,monthPayroll,targetTodayOrders,targetMonthOrders,capitalSettingsResult]=await Promise.all([
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,net_amount,channel_id,ordered_at").eq("order_status","completed").gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,ordered_at").eq("order_status","completed").gte("ordered_at",dfStart(-6)).lt("ordered_at",dfStart(1)),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,net_amount,channel_id,ordered_at").eq("order_status","completed").eq("is_test",false).gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,ordered_at").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(-6)).lt("ordered_at",dfStart(1)),
   supabaseClient.from("products").select("id",{count:"exact",head:true}).eq("is_active",true),
   supabaseClient.from("sales_channels").select("id,name").eq("is_active",true),
-  supabaseClient.from("orders").select("id",{count:"exact",head:true}).eq("order_status","pending"),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
+  supabaseClient.from("orders").select("id",{count:"exact",head:true}).eq("order_status","pending").eq("is_test",false),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
   supabaseClient.from("expenses").select("amount").gte("expense_date",rangeStart).lt("expense_date",rangeEndDate),
   supabaseClient.from("payroll_items").select("net_amount,paid_at").not("paid_at","is",null).gte("paid_at",rangeStartTime).lt("paid_at",rangeEndTime),
   supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
@@ -237,7 +237,7 @@ async function loadOverview(){
   progressRefreshBusy=true;
   try{
    const [dailyLive,monthlyLive]=await Promise.all([
-    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
+    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
     supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime)
    ]);
    if(dailyLive.error||monthlyLive.error)throw dailyLive.error||monthlyLive.error;
@@ -333,7 +333,7 @@ async function loadProductPerformance(){
  const range=dfDateRange("productPerformance");
  const startTime=range.from?range.from+"T00:00:00+07:00":null;
  const endTime=range.to?new Date(new Date(range.to+"T00:00:00+07:00").getTime()+86400000).toISOString():null;
- let orderQuery=supabaseClient.from("orders").select("id,total_amount,platform_fee,ordered_at").eq("order_status","completed").order("ordered_at",{ascending:false});
+ let orderQuery=supabaseClient.from("orders").select("id,total_amount,platform_fee,ordered_at").eq("order_status","completed").eq("is_test",false).order("ordered_at",{ascending:false});
  if(startTime)orderQuery=orderQuery.gte("ordered_at",startTime);
  if(endTime)orderQuery=orderQuery.lt("ordered_at",endTime);
  const [orderResult,productResult]=await Promise.all([
@@ -412,7 +412,7 @@ async function loadReports(){
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Reports</h1><p>Laporan berdasarkan filter tanggal · transaksi completed saja.</p></div><button class="secondary-button" id="refreshReports">↻ Refresh</button></div><div class="panel">Memuat laporan...</div>';
  const dateRange=dfDateRange("reports");
  const [o,ch]=await Promise.all([
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,platform_fee,net_amount,channel_id,ordered_at").eq("order_status","completed").gte("ordered_at",dateRange.from?dateRange.from+"T00:00:00+07:00":"2000-01-01T00:00:00+07:00").lt("ordered_at",dateRange.to?new Date(new Date(dateRange.to+"T00:00:00+07:00").getTime()+86400000).toISOString():"2100-01-01T00:00:00+07:00").order("ordered_at",{ascending:true}),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,platform_fee,net_amount,channel_id,ordered_at").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dateRange.from?dateRange.from+"T00:00:00+07:00":"2000-01-01T00:00:00+07:00").lt("ordered_at",dateRange.to?new Date(new Date(dateRange.to+"T00:00:00+07:00").getTime()+86400000).toISOString():"2100-01-01T00:00:00+07:00").order("ordered_at",{ascending:true}),
   supabaseClient.from("sales_channels").select("id,name").eq("is_active",true)
  ]);
  if(o.error||ch.error){page.innerHTML='<div class="panel"><h2>Gagal memuat laporan</h2><p>'+escapeHtml(o.error?.message||ch.error?.message)+'</p><button class="secondary-button" id="retryReports">Coba lagi</button></div>';document.querySelector("#retryReports").onclick=loadReports;return;}
@@ -750,7 +750,7 @@ async function loadOrders(openLatestReceipt=false){
  const page=document.querySelector("#pageContent");
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Orders</h1><p>Daftar transaksi dan konfirmasi pembayaran.</p></div><button class="secondary-button" id="refreshOrders">↻ Refresh</button></div><div class="panel">Memuat transaksi...</div>';
  const [orderResult,channelResult]=await Promise.all([
-  supabaseClient.from("orders").select("*").order("created_at",{ascending:false}).limit(1000),
+  supabaseClient.from("orders").select("*").eq("is_test",false).order("created_at",{ascending:false}).limit(1000),
   supabaseClient.from("sales_channels").select("id,name")
  ]);
  if(orderResult.error||channelResult.error){
@@ -805,7 +805,7 @@ async function loadSalesHistory(){
  const rangeLabel=from&&to?(from===to?new Intl.DateTimeFormat("id-ID",{dateStyle:"long",timeZone:"Asia/Jakarta"}).format(new Date(from+"T12:00:00+07:00")):from+" s.d. "+to):(from?"Mulai "+from:(to?"Sampai "+to:"Semua tanggal"));
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID · CASHIER</div><h1>Riwayat Penjualan</h1><p>Rekap transaksi, total penjualan, dan metode pembayaran berdasarkan periode.</p></div><button class="secondary-button" id="refreshSalesHistory">↻ Refresh</button></div>'+dfDateFilterMarkup("salesHistory")+dfOrderStatusMarkup("salesHistory")+'<div class="panel">Memuat riwayat penjualan...</div>';
  const [orderResult,channelResult]=await Promise.all([
-  supabaseClient.from("orders").select("*").gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}).limit(1000),
+  supabaseClient.from("orders").select("*").eq("is_test",false).gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}).limit(1000),
   supabaseClient.from("sales_channels").select("id,name")
  ]);
  if(orderResult.error||channelResult.error){
