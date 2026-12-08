@@ -2741,3 +2741,12 @@ body[data-role="cashier"] [data-delete-expense]{display:none!important}
 
 /* Finance ledger: outgoing / repayment amounts */
 .negative{color:#c2413b!important;font-weight:800}
+
+
+/* Finance ledger: enforce semantic red on every outgoing amount */
+.finance-ledger td.negative,
+td.negative,
+.negative{
+  color:#c62828!important;
+  font-weight:800!important;
+}
