@@ -123,6 +123,35 @@ begin
 end;
 $$;
 
+-- Reclassify any completed online bank transfers already captured as business cash.
+delete from public.cash_transactions t
+using public.cash_accounts a, public.orders o
+where t.account_id = a.id
+  and a.code = 'business'
+  and t.source_type = 'order'
+  and t.source_id = o.id
+  and t.transaction_type = 'income'
+  and coalesce(o.is_online_order,false) is true
+  and lower(coalesce(o.payment_method,'')) = 'transfer'
+  and o.order_status = 'completed';
+
+do $
+declare
+  v_order record;
+begin
+  for v_order in
+    select o.id
+    from public.orders o
+    where coalesce(o.is_online_order,false) is true
+      and lower(coalesce(o.payment_method,'')) = 'transfer'
+      and o.order_status = 'completed'
+    order by o.ordered_at asc nulls first, o.created_at asc, o.id
+  loop
+    perform public.allocate_transfer_sale_to_owner(v_order.id);
+  end loop;
+end;
+$;
+
 comment on table public.owner_qris_allocations is
 'Owner-account allocations for QRIS and online bank-transfer receipts. The table retains its legacy name; payment_method identifies the channel.';
 
