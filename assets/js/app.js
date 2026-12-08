@@ -141,7 +141,7 @@ function showNewOrderAlert(order){
 function startOrderNotifications(){
  if(currentRole!=="owner"||!supabaseClient)return;
  if(orderRealtimeChannel){supabaseClient.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null;}
- supabaseClient.from("orders").select("id").eq("order_status","pending").then(({data,error})=>{
+ supabaseClient.from("orders").select("id").eq("order_status","pending").eq("is_test",false).then(({data,error})=>{
   if(!error)knownPendingOrderIds=new Set((data||[]).map(x=>String(x.id)));
   updateOrderNotificationBadge(knownPendingOrderIds.size);
  });
@@ -184,16 +184,16 @@ async function loadOverview(){
  const nextMonth=new Date(Date.UTC(Number(todayDate.slice(0,4)),Number(todayDate.slice(5,7)),1)).toISOString().slice(0,10);
  const monthStartTime=monthStart+"T00:00:00+07:00",nextMonthTime=nextMonth+"T00:00:00+07:00";
  const [t,w,p,ch,pend,monthSales,monthExpenses,monthPayroll,targetTodayOrders,targetMonthOrders,capitalSettingsResult]=await Promise.all([
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,net_amount,channel_id,ordered_at").eq("order_status","completed").gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,ordered_at").eq("order_status","completed").gte("ordered_at",dfStart(-6)).lt("ordered_at",dfStart(1)),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,net_amount,channel_id,ordered_at").eq("order_status","completed").eq("is_test",false).gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,ordered_at").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(-6)).lt("ordered_at",dfStart(1)),
   supabaseClient.from("products").select("id",{count:"exact",head:true}).eq("is_active",true),
   supabaseClient.from("sales_channels").select("id,name").eq("is_active",true),
-  supabaseClient.from("orders").select("id",{count:"exact",head:true}).eq("order_status","pending"),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
+  supabaseClient.from("orders").select("id",{count:"exact",head:true}).eq("order_status","pending").eq("is_test",false),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",rangeStartTime).lt("ordered_at",rangeEndTime),
   supabaseClient.from("expenses").select("amount").gte("expense_date",rangeStart).lt("expense_date",rangeEndDate),
   supabaseClient.from("payroll_items").select("net_amount,paid_at").not("paid_at","is",null).gte("paid_at",rangeStartTime).lt("paid_at",rangeEndTime),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime),
   supabaseClient.from("business_capital_settings").select("initial_capital,start_date").eq("id",1).maybeSingle()
  ]);
  const err=[t,w,p,ch,pend,monthSales,monthExpenses,monthPayroll,targetTodayOrders,targetMonthOrders,capitalSettingsResult].find(x=>x.error);
@@ -237,8 +237,8 @@ async function loadOverview(){
   progressRefreshBusy=true;
   try{
    const [dailyLive,monthlyLive]=await Promise.all([
-    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
-    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime)
+    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dfStart(0)).lt("ordered_at",dfStart(1)),
+    supabaseClient.from("orders").select("total_amount,subtotal,discount_amount").eq("order_status","completed").eq("is_test",false).gte("ordered_at",monthStartTime).lt("ordered_at",nextMonthTime)
    ]);
    if(dailyLive.error||monthlyLive.error)throw dailyLive.error||monthlyLive.error;
    const dailyValue=(dailyLive.data||[]).reduce((n,x)=>n+orderProductRevenue(x),0);
@@ -333,7 +333,7 @@ async function loadProductPerformance(){
  const range=dfDateRange("productPerformance");
  const startTime=range.from?range.from+"T00:00:00+07:00":null;
  const endTime=range.to?new Date(new Date(range.to+"T00:00:00+07:00").getTime()+86400000).toISOString():null;
- let orderQuery=supabaseClient.from("orders").select("id,total_amount,platform_fee,ordered_at").eq("order_status","completed").order("ordered_at",{ascending:false});
+ let orderQuery=supabaseClient.from("orders").select("id,total_amount,platform_fee,ordered_at").eq("order_status","completed").eq("is_test",false).order("ordered_at",{ascending:false});
  if(startTime)orderQuery=orderQuery.gte("ordered_at",startTime);
  if(endTime)orderQuery=orderQuery.lt("ordered_at",endTime);
  const [orderResult,productResult]=await Promise.all([
@@ -412,7 +412,7 @@ async function loadReports(){
  page.innerHTML='<div class="welcome-row"><div><div class="eyebrow">MATCHABOY PASID</div><h1>Reports</h1><p>Laporan berdasarkan filter tanggal · transaksi completed saja.</p></div><button class="secondary-button" id="refreshReports">↻ Refresh</button></div><div class="panel">Memuat laporan...</div>';
  const dateRange=dfDateRange("reports");
  const [o,ch]=await Promise.all([
-  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,platform_fee,net_amount,channel_id,ordered_at").eq("order_status","completed").gte("ordered_at",dateRange.from?dateRange.from+"T00:00:00+07:00":"2000-01-01T00:00:00+07:00").lt("ordered_at",dateRange.to?new Date(new Date(dateRange.to+"T00:00:00+07:00").getTime()+86400000).toISOString():"2100-01-01T00:00:00+07:00").order("ordered_at",{ascending:true}),
+  supabaseClient.from("orders").select("id,total_amount,subtotal,discount_amount,platform_fee,net_amount,channel_id,ordered_at").eq("order_status","completed").eq("is_test",false).gte("ordered_at",dateRange.from?dateRange.from+"T00:00:00+07:00":"2000-01-01T00:00:00+07:00").lt("ordered_at",dateRange.to?new Date(new Date(dateRange.to+"T00:00:00+07:00").getTime()+86400000).toISOString():"2100-01-01T00:00:00+07:00").order("ordered_at",{ascending:true}),
   supabaseClient.from("sales_channels").select("id,name").eq("is_active",true)
  ]);
  if(o.error||ch.error){page.innerHTML='<div class="panel"><h2>Gagal memuat laporan</h2><p>'+escapeHtml(o.error?.message||ch.error?.message)+'</p><button class="secondary-button" id="retryReports">Coba lagi</button></div>';document.querySelector("#retryReports").onclick=loadReports;return;}
