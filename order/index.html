@@ -200,6 +200,11 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 let products=[],cart=new Map(),fulfillment="pickup",payment="cash",quoteData=null,settings=null,gpsPosition=null;
 const PRODUCT_PHOTOS=[
+ {keys:["coffee caramel","coffe caramel"],file:"batch_COFFE CARAMEL.webp"},
+ {keys:["coffee matchiato","coffe matchiato","coffee macchiato","coffe macchiato"],file:"batch_COFFE MATCHIATO.webp"},
+ {keys:["kopi gula aren"],file:"batch_KOPI GULA AREN.webp"},
+ {keys:["matcha oreo"],file:"batch_Matcha Oreo.webp"},
+ {keys:["matcha yakult"],file:"batch_Matcha Yakult.webp"},
  {keys:["matcha pistachio"],file:"batch_MATCHA PISTACHIO CLOUD.webp"},
  {keys:["kopi susu"],file:"batch_KOPI SUSU.webp"},
  {keys:["matcha original","matcha og"],file:"batch_MATCHA OG (1).webp"},
