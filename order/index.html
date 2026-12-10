@@ -200,26 +200,26 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 let products=[],cart=new Map(),fulfillment="pickup",payment="cash",quoteData=null,settings=null,gpsPosition=null;
 const PRODUCT_PHOTOS=[
- {keys:["matcha pistachio"],file:"matcha-pistachio-cloud.webp"},
- {keys:["kopi susu"],file:"kopi-susu.webp"},
- {keys:["matcha original","matcha og"],file:"matcha-original.webp"},
- {keys:["cloud grape"],file:"cloud-grape-matcha.webp"},
- {keys:["matcha cookies","cookies matcha"],file:"matcha-cookies.webp"},
- {keys:["lime usucha","usucha"],file:"lime-usucha.webp"},
- {keys:["strawberry cream"],file:"strawberry-cream-matcha.webp"},
- {keys:["caramel matcha"],file:"caramel-matcha.webp"},
- {keys:["choco matcha","coklat matcha","chocolate matcha"],file:"choco-matcha.webp"},
- {keys:["honey matcha"],file:"honey-matcha.webp"},
- {keys:["cereal latte"],file:"matcha-cereal-latte.webp"},
- {keys:["matcha cloud"],file:"matcha-cloud.webp"},
- {keys:["vanilla matcha"],file:"vanilla-matcha.webp"},
- {keys:["coconut matcha"],file:"coconut-matcha.webp"},
- {keys:["ube cream"],file:"ube-cream-matcha-latte.webp"}
+ {keys:["matcha pistachio"],file:"MATCHA PISTACHIO CLOUD.png"},
+ {keys:["kopi susu"],file:"KOPI SUSU.png"},
+ {keys:["matcha original","matcha og"],file:"MATCHA OG (1).png"},
+ {keys:["cloud grape"],file:"CLOUD GRAPE MATCHA.png"},
+ {keys:["matcha cookies","cookies matcha"],file:"MATCHA COOKIES (1).png"},
+ {keys:["lime usucha","usucha"],file:"LIME USUCHA.png"},
+ {keys:["strawberry cream"],file:"STRAWBERRY CREAM MATCHA (1).png"},
+ {keys:["caramel matcha"],file:"CARAMEL MATCHA (1).png"},
+ {keys:["choco matcha","coklat matcha","chocolate matcha"],file:"CHOCO MATCHA (1).png"},
+ {keys:["honey matcha"],file:"HONEY MATCHA (1).png"},
+ {keys:["cereal latte"],file:"MATCHA CEREAL LATTE.png"},
+ {keys:["matcha cloud"],file:"MATCHA CLAUD (1).png"},
+ {keys:["vanilla matcha"],file:"VANILLA MATCHA.png"},
+ {keys:["coconut matcha"],file:"COCONUT MATCHA (1).png"},
+ {keys:["ube cream"],file:"UBE CREAM MATCHA LATTE (1).png"}
 ];
 function productPhoto(name){
  const n=String(name||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\\s+/g," ").trim();
  const hit=PRODUCT_PHOTOS.find(x=>x.keys.some(k=>n.includes(k)));
- return hit?("../assets/images/products/"+hit.file):"";
+ return hit?("../assets/images/"+encodeURIComponent(hit.file).replace(/%2F/gi,"/")):"";
 }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function msg(t,ok=false){const el=$("#message");el.textContent=t;el.style.background=ok?"#edf7ed":"#fff2ed";el.style.color=ok?"#315d3d":"#994936";el.classList.add("show");}
