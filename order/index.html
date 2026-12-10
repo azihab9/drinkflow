@@ -189,6 +189,11 @@ body.checkout .floating-cart{display:none}
  .wrap{padding-left:24px;padding-right:24px}
  .products{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Fix desktop photo cards: keep product names below the taller image area */
+@media (min-width:761px){
+ .product.has-photo{padding-top:166px}
+}
 </style>
 </head>
 <body><main class="wrap">
