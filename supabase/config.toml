@@ -1,2 +1,5 @@
 [functions.cashier-auth]
 verify_jwt = false
+
+[functions.online-order-api]
+verify_jwt = false
