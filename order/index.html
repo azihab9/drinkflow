@@ -200,21 +200,21 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 let products=[],cart=new Map(),fulfillment="pickup",payment="cash",quoteData=null,settings=null,gpsPosition=null;
 const PRODUCT_PHOTOS=[
- {keys:["matcha pistachio"],file:"MATCHA PISTACHIO CLOUD.png"},
- {keys:["kopi susu"],file:"KOPI SUSU.png"},
- {keys:["matcha original","matcha og"],file:"MATCHA OG (1).png"},
- {keys:["cloud grape"],file:"CLOUD GRAPE MATCHA.png"},
- {keys:["matcha cookies","cookies matcha"],file:"MATCHA COOKIES (1).png"},
- {keys:["lime usucha","usucha"],file:"LIME USUCHA.png"},
- {keys:["strawberry cream"],file:"STRAWBERRY CREAM MATCHA (1).png"},
- {keys:["caramel matcha"],file:"CARAMEL MATCHA (1).png"},
- {keys:["choco matcha","coklat matcha","chocolate matcha"],file:"CHOCO MATCHA (1).png"},
+ {keys:["matcha pistachio"],file:"batch_MATCHA PISTACHIO CLOUD.webp"},
+ {keys:["kopi susu"],file:"batch_KOPI SUSU.webp"},
+ {keys:["matcha original","matcha og"],file:"batch_MATCHA OG (1).webp"},
+ {keys:["cloud grape"],file:"batch_CLOUD GRAPE MATCHA.webp"},
+ {keys:["matcha cookies","cookies matcha"],file:"batch_MATCHA COOKIES (1).webp"},
+ {keys:["lime usucha","usucha"],file:"batch_LIME USUCHA.webp"},
+ {keys:["strawberry cream"],file:"batch_STRAWBERRY CREAM MATCHA (1).webp"},
+ {keys:["caramel matcha"],file:"batch_CARAMEL MATCHA (1).webp"},
+ {keys:["choco matcha","coklat matcha","chocolate matcha"],file:"batch_CHOCO MATCHA (1).webp"},
  {keys:["honey matcha"],file:"HONEY MATCHA (1).png"},
- {keys:["cereal latte"],file:"MATCHA CEREAL LATTE.png"},
- {keys:["matcha cloud"],file:"MATCHA CLAUD (1).png"},
- {keys:["vanilla matcha"],file:"VANILLA MATCHA.png"},
- {keys:["matcha coconut"],file:"Matcha Coconut.png"},
- {keys:["ube cream"],file:"UBE CREAM MATCHA LATTE (1).png"}
+ {keys:["cereal latte"],file:"batch_MATCHA CEREAL LATTE.webp"},
+ {keys:["matcha cloud"],file:"batch_MATCHA CLAUD (1).webp"},
+ {keys:["vanilla matcha"],file:"batch_VANILLA MATCHA.webp"},
+ {keys:["matcha coconut"],file:"batch_COCONUT MATCHA (1).webp"},
+ {keys:["ube cream"],file:"batch_UBE CREAM MATCHA LATTE (1).webp"}
 ];
 function productPhoto(name){
  const n=String(name||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\\s+/g," ").trim();
