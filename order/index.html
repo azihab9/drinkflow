@@ -375,6 +375,47 @@ header.top .brand{gap:10px;min-width:0}
   .product:hover,.product:hover .product-photo{transform:none}
 }
 
+
+/* Mobile card density: shorter cards, clearer photo-to-content balance */
+@media(pointer:coarse) and (max-width:1100px){
+  .products{align-items:stretch;row-gap:12px}
+  .product{
+    min-height:0;
+    height:100%;
+    padding:108px 12px 12px;
+    gap:6px;
+    border-radius:17px;
+  }
+  .product.has-photo{padding-top:108px}
+  .product-photo{
+    height:94px;
+    padding:4px 8px;
+    border-radius:16px 16px 0 0;
+  }
+  .product-badge{top:9px;left:9px;padding:6px 8px;font-size:8px}
+  .product b{
+    min-height:36px;
+    font-size:12px;
+    line-height:1.35;
+  }
+  .product-description{
+    min-height:0;
+    height:2.9em;
+    overflow:hidden;
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    line-clamp:2;
+    font-size:10px;
+    line-height:1.45;
+    margin:0;
+  }
+  .product .price{font-size:15px;line-height:1.25}
+  .product .qty{gap:7px;padding-top:1px}
+  .product .qty button{width:32px;height:32px;flex:0 0 32px;font-size:17px}
+  .product .qty span{font-size:13px}
+}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -445,7 +486,7 @@ function productCategory(name){const n=String(name||"").toLowerCase();if(n.inclu
 function isBestSeller(name){const n=String(name||"").toLowerCase();return (n.includes("caramel")&&n.includes("matcha"))||(n.includes("kopi")&&n.includes("gula aren"))||(n.includes("matcha og"))||(n.includes("matcha original"))||(n.includes("strawberry")&&n.includes("matcha")&&n.includes("cream"))||(n.includes("strawberry cream"))||n.includes("matcha cloud");}
 function isNewCoffee(name){return productCategory(name)==="Coffee";}
 function productDescription(name){const n=String(name||"").toLowerCase();if(n.includes("non matcha coklat"))return "Pilihan coklat dalam rangkaian Non Matcha.";if(n.includes("non matcha strawberry"))return "Pilihan strawberry dalam rangkaian Non Matcha.";if(n.includes("non matcha taro"))return "Pilihan taro dalam rangkaian Non Matcha.";if(n.includes("caramel")&&n.includes("matcha"))return "Matcha dengan sentuhan rasa caramel.";if(n.includes("strawberry")&&n.includes("matcha"))return "Matcha dengan sentuhan strawberry.";if(n.includes("matcha og")||n.includes("matcha original"))return "Pilihan matcha original untuk dinikmati kapan saja.";if(n.includes("matcha cloud"))return "Menu matcha dengan karakter lembut dan creamy.";if(n.includes("matcha oreo"))return "Perpaduan matcha dan Oreo.";if(n.includes("matcha yakult"))return "Perpaduan matcha dan Yakult.";if(n.includes("kopi")||n.includes("coffee")||n.includes("coffe"))return "Pilihan kopi untuk menemani harimu.";if(n.includes("ube"))return "Matcha dengan sentuhan ube.";if(n.includes("honey"))return "Matcha dengan sentuhan honey.";if(n.includes("coconut"))return "Matcha dengan sentuhan coconut.";if(n.includes("choco"))return "Perpaduan rasa cokelat dan matcha.";return "Salah satu pilihan minuman favorit dari MATCHABOY.";}
-function render(){const root=$("#products");const visible=products.filter(p=>activeCategory==="Semua"||productCategory(p.name)===activeCategory);root.innerHTML=visible.length?visible.map(p=>{const q=cart.get(p.id)||0;const photo=productPhoto(p.name);const badge=(isBestSeller(p.name)?'<span class="product-badge best">Best Seller</span>':'')+(isNewCoffee(p.name)?'<span class="product-badge fresh">New</span>':'');return '<article class="product'+(photo?' has-photo':'')+'">'+badge+(photo?'<img class="product-photo" src="'+photo+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.remove();this.parentElement.classList.remove(\'has-photo\')">':'')+'<b>'+esc(p.name)+'</b><p class="product-description">'+esc(productDescription(p.name))+'</p><span class="price">'+money(p.price)+'</span><div class="qty"><button type="button" data-dec="'+p.id+'">−</button><span>'+q+'</span><button type="button" data-inc="'+p.id+'">+</button></div></article>'}).join(""):'<div class="empty">Belum ada produk untuk kategori ini.</div>';$("#subtotal").textContent=money(subtotal());$("#deliveryFee").textContent=money(quoteData?.delivery_fee||0);$("#total").textContent=money(subtotal()+(Number(quoteData?.delivery_fee)||0));$("#submit").disabled=!products.length||!cart.size;$("#submit").textContent="Buat pesanan";const count=[...cart.values()].reduce((a,b)=>a+b,0);$("#floatingCount").textContent=count+" item dipilih";$("#floatingTotal").textContent=money(subtotal());$("#floatingCart").classList.toggle("show",count>0&&!document.body.classList.contains("checkout"));root.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>changeQty(b.dataset.inc,1));root.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>changeQty(b.dataset.dec,-1));}
+function render(){const root=$("#products");const visible=products.filter(p=>activeCategory==="Semua"||productCategory(p.name)===activeCategory);root.innerHTML=visible.length?visible.map(p=>{const q=cart.get(p.id)||0;const photo=productPhoto(p.name);const badge=isBestSeller(p.name)?'<span class="product-badge best">Best Seller</span>':(isNewCoffee(p.name)?'<span class="product-badge fresh">New</span>':'');return '<article class="product'+(photo?' has-photo':'')+'">'+badge+(photo?'<img class="product-photo" src="'+photo+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.remove();this.parentElement.classList.remove(\'has-photo\')">':'')+'<b>'+esc(p.name)+'</b><p class="product-description">'+esc(productDescription(p.name))+'</p><span class="price">'+money(p.price)+'</span><div class="qty"><button type="button" data-dec="'+p.id+'">−</button><span>'+q+'</span><button type="button" data-inc="'+p.id+'">+</button></div></article>'}).join(""):'<div class="empty">Belum ada produk untuk kategori ini.</div>';$("#subtotal").textContent=money(subtotal());$("#deliveryFee").textContent=money(quoteData?.delivery_fee||0);$("#total").textContent=money(subtotal()+(Number(quoteData?.delivery_fee)||0));$("#submit").disabled=!products.length||!cart.size;$("#submit").textContent="Buat pesanan";const count=[...cart.values()].reduce((a,b)=>a+b,0);$("#floatingCount").textContent=count+" item dipilih";$("#floatingTotal").textContent=money(subtotal());$("#floatingCart").classList.toggle("show",count>0&&!document.body.classList.contains("checkout"));root.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>changeQty(b.dataset.inc,1));root.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>changeQty(b.dataset.dec,-1));}
 document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===b));render();});
 function renderCartSheet(){const root=$("#cartItems");const selected=products.filter(p=>(cart.get(p.id)||0)>0);root.innerHTML=selected.length?selected.map(p=>'<div class="cart-line"><div class="cart-line-info"><strong>'+esc(p.name)+'</strong><small>'+money(p.price)+' × '+(cart.get(p.id)||0)+' = '+money(p.price*(cart.get(p.id)||0))+'</small></div><div class="cart-line-actions"><button type="button" data-cart-dec="'+p.id+'">−</button><span>'+(cart.get(p.id)||0)+'</span><button type="button" data-cart-inc="'+p.id+'">+</button><button type="button" class="remove-line" data-cart-remove="'+p.id+'">Hapus</button></div></div>').join(""):'<div class="cart-empty">Keranjang masih kosong. Pilih menu dulu, ya.</div>';$("#cartSheetTotal").textContent=money(subtotal());root.querySelectorAll("[data-cart-inc]").forEach(b=>b.onclick=()=>{changeQty(b.dataset.cartInc,1);renderCartSheet()});root.querySelectorAll("[data-cart-dec]").forEach(b=>b.onclick=()=>{changeQty(b.dataset.cartDec,-1);renderCartSheet()});root.querySelectorAll("[data-cart-remove]").forEach(b=>b.onclick=()=>{cart.delete(b.dataset.cartRemove);if(fulfillment==="delivery")quoteData=null;render();renderCartSheet()});}
 function showCart(){renderCartSheet();$("#cartSheet").classList.add("open");$("#cartSheet").setAttribute("aria-hidden","false");}
