@@ -272,6 +272,109 @@ header.top .brand{gap:10px;min-width:0}
 .store-contact .contact-item svg .icon-fill{fill:#28583a;stroke:none}
 @media(max-width:760px){.store-contact .contact-item{gap:6px}.store-contact .contact-item svg{width:17px;height:17px;flex-basis:17px}.store-contact>i{display:none}.store-contact .contact-item:first-child{flex-basis:100%}}
 
+
+/* MATCHABOY premium product cards — visual-only polish */
+.product{
+  border:1px solid #e5ecd9;
+  border-radius:22px;
+  background:linear-gradient(180deg,#ffffff 0%,#fdfff9 100%);
+  box-shadow:0 8px 22px #344f1a0b;
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.product:hover{
+  transform:translateY(-4px);
+  border-color:#c6df9c;
+  box-shadow:0 16px 30px #456b1a18;
+}
+.product:focus-within{
+  border-color:#91bd4d;
+  box-shadow:0 0 0 3px #91bd4d22,0 12px 24px #456b1a12;
+}
+.product.has-photo{padding-top:166px}
+.product-photo{
+  height:150px;
+  padding:9px 16px;
+  background:linear-gradient(145deg,#f5f9eb 0%,#fbfdf6 55%,#f1f6e6 100%);
+  mix-blend-mode:multiply;
+  transition:transform .28s ease;
+}
+.product:hover .product-photo{transform:scale(1.035)}
+.product-badge{
+  top:13px;
+  left:13px;
+  padding:7px 10px;
+  border:1px solid #ffffffb8;
+  font-size:9px;
+  letter-spacing:.35px;
+}
+.product-badge.best{background:#fff3d6;color:#91600a}
+.product-badge.fresh{background:#eaf5d7;color:#4c800b}
+.product b{
+  color:#243523;
+  font-size:14px;
+  line-height:1.4;
+  letter-spacing:-.15px;
+}
+.product-description{
+  color:#7b8575;
+  font-size:11px;
+  line-height:1.5;
+  min-height:33px;
+}
+.product .price{
+  color:#579309;
+  font-size:18px;
+  font-weight:800;
+  letter-spacing:-.35px;
+}
+.product .qty{
+  justify-content:flex-end;
+  gap:10px;
+  padding-top:3px;
+}
+.product .qty button{
+  width:38px;
+  height:38px;
+  border:1px solid #dce9c8;
+  background:#f1f7e7;
+  color:#548b08;
+  font-size:19px;
+  font-weight:800;
+  transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.product .qty button:hover{
+  background:#5d9c08;
+  border-color:#5d9c08;
+  color:#fff;
+  transform:scale(1.06);
+  box-shadow:0 5px 12px #5d9c0830;
+}
+.product .qty span{
+  color:#263725;
+  font-size:15px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+@media(min-width:761px){
+  .product.has-photo{padding-top:166px}
+  .product-photo{height:150px}
+  .product{min-height:300px;padding-left:18px;padding-right:18px;padding-bottom:18px}
+  .product .price{font-size:19px}
+}
+@media(pointer:coarse) and (max-width:1100px){
+  .product{border-radius:19px;box-shadow:0 6px 16px #344f1a0c}
+  .product.has-photo{padding-top:112px}
+  .product-photo{height:96px;padding:5px 9px}
+  .product b{font-size:13px}
+  .product-description{font-size:10px;min-height:30px}
+  .product .price{font-size:16px}
+  .product .qty button{width:35px;height:35px}
+}
+@media(prefers-reduced-motion:reduce){
+  .product,.product-photo,.product .qty button{transition:none!important}
+  .product:hover,.product:hover .product-photo{transform:none}
+}
+
 </style>
 </head>
 <body><main class="wrap">
