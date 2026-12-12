@@ -15,7 +15,14 @@ async function loadSettings(){
  const {data,error}=await db.from("online_order_settings").select("*").eq("id",1).single();if(error)throw error;
  const f=$("#settingsForm");for(const key of ["is_enabled","allow_pickup","allow_delivery"])f.elements[key].checked=!!data[key];
  f.elements.minimum_order.value=Number(data.minimum_order||0);f.elements.qris_image_url.value=data.qris_image_url||"";f.elements.store_notice.value=data.store_notice||"";
- $("#storeStatus").textContent=data.is_enabled?"Storefront active":"Storefront closed";$("#storeStatus").classList.toggle("active",data.is_enabled);
+ const {data:availability,error:statusError}=await db.rpc("online_order_status");if(statusError)throw statusError;
+ $("#storeStatus").textContent=availability.enabled?"Pemesanan buka":availability.reason==="manual_closed"?"Ditutup manual":availability.reason==="outside_hours"?"Di luar jam order":"Dinonaktifkan";
+ $("#storeStatus").classList.toggle("active",availability.enabled);
+ $("#manualCloseToggle").textContent=availability.manual_closed?"Buka kembali pemesanan":"Tutup pesanan sekarang";
+ $("#manualCloseToggle").classList.toggle("reopen",availability.manual_closed);
+ $("#manualCloseHint").textContent=availability.manual_closed
+  ?"Toko sedang ditutup manual. Klik Buka kembali untuk kembali mengikuti jadwal otomatis."
+  :"Jadwal aktif Senin–Sabtu 11.00–18.00 WIB. Minggu tutup otomatis.";
 }
 async function loadZones(){
  const {data,error}=await db.from("online_delivery_zones").select("*").order("sort_order").order("name");if(error)throw error;zones=data||[];
@@ -27,6 +34,15 @@ $("#newZone").onclick=()=>editZone(null);$("#cancelZone").onclick=()=>{$("#zoneF
 $("#settingsForm").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=$("#saveSettings"),m=$("#settingsMessage");b.disabled=true;b.textContent="Menyimpan...";m.textContent="";
  try{const d=Object.fromEntries(new FormData(f));const {error}=await db.rpc("online_order_save_settings",{p_is_enabled:f.elements.is_enabled.checked,p_allow_pickup:f.elements.allow_pickup.checked,p_allow_delivery:f.elements.allow_delivery.checked,p_minimum_order:Number(f.elements.minimum_order.value),p_qris_image_url:f.elements.qris_image_url.value.trim()||null,p_store_notice:f.elements.store_notice.value.trim()||null});if(error)throw error;m.textContent="Pengaturan berhasil disimpan.";toast("Store settings updated.");await loadSettings();}
  catch(err){m.textContent=err.message||"Gagal menyimpan.";}finally{b.disabled=false;b.textContent="Simpan pengaturan";}
+};
+$("#manualCloseToggle").onclick=async()=>{
+ const button=$("#manualCloseToggle"),closing=!button.classList.contains("reopen");
+ const prompt=closing?"Tutup penerimaan pesanan online sekarang?":"Buka kembali pemesanan dan ikuti jadwal otomatis?";
+ if(!confirm(prompt))return;
+ button.disabled=true;
+ try{const {data,error}=await db.rpc("online_order_set_manual_closed",{p_closed:closing});if(error)throw error;toast(closing?"Pemesanan ditutup manual.":"Tutup manual dibatalkan.");await loadSettings();}
+ catch(error){toast(error.message||"Status pemesanan gagal diubah.");}
+ finally{button.disabled=false;}
 };
 $("#zoneForm").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=$("#saveZone"),m=$("#zoneMessage");b.disabled=true;b.textContent="Menyimpan...";m.textContent="";
  try{const {error}=await db.rpc("online_order_save_zone",{p_zone_id:f.elements.id.value||null,p_name:f.elements.name.value.trim(),p_description:f.elements.description.value.trim()||null,p_delivery_fee:Number(f.elements.delivery_fee.value),p_min_order:Number(f.elements.min_order.value),p_is_active:f.elements.is_active.checked,p_sort_order:Number(f.elements.sort_order.value)||0});if(error)throw error;f.hidden=true;toast("Zona pengiriman disimpan.");await loadZones();}
