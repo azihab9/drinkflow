@@ -13,6 +13,18 @@ function subtotal(){return cartItems().reduce((sum,item)=>sum+item.price*item.qu
 function selectedFulfillment(){return document.querySelector('[name="fulfillment_type"]:checked')?.value||"pickup";}
 function deliveryFee(){return selectedFulfillment()==="delivery"?(Number(state.deliveryQuote?.delivery_fee)||0):0;}
 function total(){return subtotal()+deliveryFee();}
+function showClosedState(status){
+ const reason=status?.reason||"disabled";
+ const title=reason==="manual_closed"?"Pemesanan ditutup sementara":reason==="outside_hours"?"Kami sedang tidak beroperasi":"Pemesanan online belum tersedia";
+ const detail=status?.message||"Pemesanan online sedang ditutup. Silakan kembali lagi nanti.";
+ const panel=$("#closedNotice");
+ panel.querySelector("h2").textContent=title;
+ panel.querySelector("p").textContent=detail;
+ panel.hidden=false;
+ $("#menu").hidden=true;
+ $("#storeNote").hidden=true;
+ $("#cartFab").hidden=true;
+}
 function renderCategories(){
  const cats=["Semua",...new Set(state.products.map(p=>p.category).filter(Boolean))];
  $("#categoryTabs").innerHTML=cats.map(c=>'<button class="category-tab '+(state.category===c?"active":"")+'" data-category="'+escapeHtml(c)+'">'+escapeHtml(c)+'</button>').join("");
@@ -67,10 +79,10 @@ async function loadStore(){
  try{
   const {data:availability,error:availabilityError}=await db.rpc("online_order_status");
   if(availabilityError)throw availabilityError;
-  if(!availability?.enabled){document.querySelector(".store-main").innerHTML='<section class="closed-state"><span class="eyebrow">MATCHABOY ONLINE</span><h1>We’ll be back<br><em>very soon.</em></h1><p>'+escapeHtml(availability?.message||"Pemesanan online sedang ditutup.")+'</p></section>';$("#cartFab").hidden=true;return;}
+  if(!availability?.enabled){showClosedState(availability);return;}
   const {data,error}=await db.rpc("online_order_catalog");
   if(error)throw error;
-  if(!data?.enabled){document.querySelector(".store-main").innerHTML='<section class="closed-state"><span class="eyebrow">MATCHABOY ONLINE</span><h1>We’ll be back<br><em>very soon.</em></h1><p>'+escapeHtml(data?.message||"Pemesanan online sedang ditutup.")+'</p></section>';$("#cartFab").hidden=true;return;}
+  if(!data?.enabled){showClosedState(data);return;}
   state.products=data.products||[];state.zones=data.zones||[];state.settings=data.settings||{};
   if(!state.settings.allow_pickup&&!state.settings.allow_delivery)throw new Error("Pickup dan delivery sedang dinonaktifkan.");
   if(!state.settings.allow_pickup&&!state.settings.allow_delivery)$("#checkoutButton").disabled=true;
