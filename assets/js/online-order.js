@@ -65,6 +65,9 @@ function renderZones(){
 async function loadStore(){
  $("#productGrid").innerHTML='<div class="loading-card">Menyiapkan menu MATCHABOY...</div>';
  try{
+  const {data:availability,error:availabilityError}=await db.rpc("online_order_status");
+  if(availabilityError)throw availabilityError;
+  if(!availability?.enabled){document.querySelector(".store-main").innerHTML='<section class="closed-state"><span class="eyebrow">MATCHABOY ONLINE</span><h1>We’ll be back<br><em>very soon.</em></h1><p>'+escapeHtml(availability?.message||"Pemesanan online sedang ditutup.")+'</p></section>';$("#cartFab").hidden=true;return;}
   const {data,error}=await db.rpc("online_order_catalog");
   if(error)throw error;
   if(!data?.enabled){document.querySelector(".store-main").innerHTML='<section class="closed-state"><span class="eyebrow">MATCHABOY ONLINE</span><h1>We’ll be back<br><em>very soon.</em></h1><p>'+escapeHtml(data?.message||"Pemesanan online sedang ditutup.")+'</p></section>';$("#cartFab").hidden=true;return;}
